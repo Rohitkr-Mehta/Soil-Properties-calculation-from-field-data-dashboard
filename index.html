@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Site Random-Field Inputs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="lib/xlsx.full.min.js"></script>
+<style>
+/* Professional engineering-software look: navy title bar, light grey canvas, white cards,
+   one blue accent for actions and design values, amber for warnings, Inter with tabular figures. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#f3f5f8,#0e1319);--panel:light-dark(#ffffff,#161d25);--panel2:light-dark(#f7f9fb,#1b232d);
+ --ink:light-dark(#17202a,#e5eaf0);--ink2:light-dark(#5a6674,#9aa6b3);--rule:light-dark(#e1e6ec,#28323d);--rule2:light-dark(#c8d0da,#3a4653);
+ --acc:light-dark(#1d5fa6,#5d9de2);--acc-h:light-dark(#164c86,#7db1ea);--acc-soft:light-dark(#eaf1fa,#172638);--on-acc:light-dark(#ffffff,#08182a);
+ --nav:#0f2740;--nav2:#163657;
+ --warn:light-dark(#9a4a07,#f0a85c);--warn-bg:light-dark(#fff8ef,#261c10);--warn-bd:light-dark(#f6d5ae,#5a3f1e);
+ --err:light-dark(#b42318,#f2867a);--ok:light-dark(#18794e,#4fc283);
+ --s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--grid:light-dark(#eef1f5,#212a34);--mid:light-dark(#efefef,#383838);
+ --shadow:0 1px 2px rgba(16,24,40,.05),0 2px 6px rgba(16,24,40,.06)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,"Segoe UI",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1240px;margin:0 auto}
+
+/* title bar */
+.appbar{background:linear-gradient(90deg,var(--nav),var(--nav2));color:#fff;border-bottom:3px solid #2f7bd0}
+.appbar .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px max(4vw,16px)}
+.brand{display:flex;align-items:center;gap:12px}
+.brand svg{flex:none;width:34px;height:34px}
+.bt{font-weight:700;font-size:16px;letter-spacing:.01em;line-height:1.2}
+.bs{font-size:12.5px;color:#b9c9dc;line-height:1.3}
+.tag{font-size:12px;font-weight:500;color:#d6e4f4;border:1px solid rgba(255,255,255,.28);padding:4px 12px;border-radius:999px;white-space:nowrap}
+
+.band{padding:28px max(4vw,16px) 36px}
+h1{font-size:clamp(24px,3vw,30px);line-height:1.2;margin:0 0 6px;text-wrap:balance;font-weight:700;letter-spacing:-.015em}
+h2{font-size:18px;font-weight:650;margin:0 0 6px;letter-spacing:-.005em}h3{font-size:15px;margin:0 0 4px;font-weight:650}
+p{margin:0 0 10px;max-width:75ch}.sub{color:var(--ink2);font-size:15px;max-width:85ch}
+.small{font-size:13px;color:var(--ink2)}
+.step{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--acc);color:var(--on-acc);font-size:13px;font-weight:700;margin-right:10px;flex:none}
+.ttl{display:inline-flex;align-items:center}
+
+/* key numbers (kept for compatibility) */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:10px;overflow:hidden;margin-top:14px}
+.kpi{background:var(--panel);padding:14px 16px}
+.kpi .v{font-size:clamp(24px,3vw,34px);font-weight:700;line-height:1.1;white-space:nowrap;font-variant-numeric:tabular-nums}
+.kpi .l{font-size:13px;color:var(--ink2)}.kpi .t{font-size:12.5px;color:var(--ink2);margin-top:2px}
+
+/* form controls */
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:12px}
+label.f{display:flex;flex-direction:column;font-size:12.5px;font-weight:500;color:var(--ink2);gap:4px}
+select,input[type=number],input[type=text],input[type=file]{font:inherit;font-size:15px;color:var(--ink);background:var(--panel);border:1px solid var(--rule2);border-radius:6px;padding:8px 10px;min-height:40px;transition:border-color .15s,box-shadow .15s}
+select:hover,input[type=number]:hover,input[type=text]:hover{border-color:var(--ink2)}
+input[type=file]{max-width:100%;padding:5px 6px;background:var(--panel2)}
+input[type=file]::file-selector-button{font:inherit;font-size:13.5px;font-weight:600;border:1px solid var(--rule2);background:var(--panel);color:var(--ink);border-radius:5px;padding:5px 12px;margin-right:10px;cursor:pointer}
+input[type=file]:disabled{opacity:.5}
+input[type=file]:disabled::file-selector-button{cursor:not-allowed}
+button{font:inherit;font-size:14px;font-weight:600;min-height:40px;padding:8px 16px;border-radius:6px;border:1px solid var(--rule2);background:var(--panel);color:var(--ink);cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+button:hover{border-color:var(--acc);color:var(--acc)}
+button.pri{background:var(--acc);border-color:var(--acc);color:var(--on-acc);box-shadow:0 1px 2px rgba(16,24,40,.15)}
+button.pri:hover{background:var(--acc-h);border-color:var(--acc-h);color:var(--on-acc)}
+button.ghost{border-color:transparent;background:none;color:var(--ink2);padding:8px 10px}
+button.ghost:hover{color:var(--ink)}button.ghost.rm:hover,#btnClear:hover{color:var(--err)}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+select:focus,input[type=number]:focus,input[type=text]:focus{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-soft);outline:none}
+
+/* input card */
+.inbox,.card,.lyr{background:var(--panel);border:1px solid var(--rule);border-radius:10px;box-shadow:var(--shadow)}
+.inbox{padding:20px 24px;margin-top:22px}
+.inbox h2{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+#src{font-size:12.5px;font-weight:500;color:var(--ink2);background:var(--panel2);border:1px solid var(--rule);border-radius:999px;padding:3px 12px}
+#src:empty{display:none}
+.drow{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,1.3fr) minmax(0,1.6fr) auto;gap:12px;align-items:end;padding:14px 0;border-top:1px solid var(--rule)}
+.drow .num{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--acc-soft);color:var(--acc);font-size:13px;font-weight:700;align-self:center;justify-self:center}
+.drow .st{grid-column:2/-1;font-size:13px;color:var(--ink2);margin-top:-4px}
+.drow .st b{font-weight:600;color:var(--ink)}
+.st .ok{color:var(--ok);font-weight:600}.st .err{color:var(--err);font-weight:500}
+.submitbar{align-items:center;gap:14px;border-top:1px solid var(--rule);background:var(--panel2);margin:18px -24px -20px;padding:16px 24px;border-radius:0 0 10px 10px}
+#btnSubmit{font-size:15px;font-weight:700;padding:10px 26px;min-height:44px}
+#submitMsg{font-size:13.5px}
+.sgrp{margin-top:10px}.sgrp+.sgrp{border-top:1px solid var(--rule);padding-top:10px}
+.sgt{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--ink2)}
+.sgrp .bar{margin-top:6px}.sgrp p.small{margin:6px 0 0;max-width:90ch}
+table.mat{width:auto}table.mat th,table.mat td{text-align:center;min-width:74px;font-variant-numeric:tabular-nums}
+table.mat td.d{color:var(--ink2)}
+.xchk{font-size:13.5px;font-weight:600;margin:12px 0 0;max-width:none}.xchk.ok{color:var(--ok)}.xchk.bad{color:var(--err)}
+.lyr h4{font-size:13px;font-weight:650;margin:16px 0 6px;color:var(--ink2);text-transform:uppercase;letter-spacing:.05em}
+#submitMsg .ok{color:var(--ok);font-weight:600}#submitMsg .err{color:var(--err);font-weight:600}#submitMsg .wait{color:var(--ink2)}
+code{font:12.5px/1.4 ui-monospace,"Cascadia Mono",Consolas,monospace;background:var(--panel2);border:1px solid var(--rule);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+details.settings{margin-top:14px;border:1px solid var(--rule);border-radius:8px;padding:2px 14px;background:var(--panel2)}
+details.settings[open]{padding-bottom:14px}
+details.settings summary{cursor:pointer;font-weight:600;font-size:14px;min-height:38px;display:flex;align-items:center;gap:8px;list-style:none}
+details.settings summary::-webkit-details-marker{display:none}
+details.settings summary::before{content:"";width:7px;height:7px;border-right:2px solid var(--ink2);border-bottom:2px solid var(--ink2);transform:rotate(-45deg);transition:transform .15s;margin-right:2px}
+details.settings[open] summary::before{transform:rotate(45deg)}
+
+/* output */
+.outbox{margin-top:30px}
+.outbox>h2{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:20px;margin:0 0 4px}
+.outhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
+.outhead h2{font-size:20px;margin:0}
+nav.tabs{display:flex;gap:2px;overflow-x:auto;border-bottom:1px solid var(--rule2);margin-top:14px}
+nav.tabs a{flex:none;padding:11px 18px;color:var(--ink2);text-decoration:none;font-weight:600;font-size:14px;border-bottom:3px solid transparent;margin-bottom:-1px;transition:color .15s}
+nav.tabs a:hover{color:var(--ink)}
+nav.tabs a[aria-current=page]{color:var(--acc);border-bottom-color:var(--acc)}
+.view{display:none}.view.on{display:block}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.card{padding:20px 24px}
+.card.top{margin-top:16px}
+.card.top>h3{font-size:17px!important}
+.fig{position:relative;min-height:320px}.fig>svg,.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+.fig.tall{min-height:420px}
+
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:14px}
+th,td{padding:9px 12px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
+th{font-weight:600;color:var(--ink2);font-size:12.5px;letter-spacing:.01em;background:var(--panel2);border-bottom:1px solid var(--rule2);vertical-align:bottom}
+thead th:first-child{border-top-left-radius:6px}thead th:last-child{border-top-right-radius:6px}
+tbody tr:hover td{background:var(--panel2)}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.sel td{background:var(--acc-soft)}
+.flag{color:var(--warn);font-size:12px;font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--ink2);margin:4px 0 8px}
+.sw{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.ramp{height:12px;width:180px;border-radius:2px;background:linear-gradient(90deg,#c8371e,var(--mid),#1757ac);display:inline-block;vertical-align:-2px;margin:0 8px}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12.5px;padding:6px 9px;border-radius:6px;display:none;z-index:9;max-width:260px;box-shadow:var(--shadow)}
+pre,.scroll{overflow-x:auto}pre{background:var(--panel2);border:1px solid var(--rule);border-radius:8px;padding:12px;font-size:13px;max-height:360px}
+.note{border:1px solid var(--warn-bd);border-left:4px solid var(--warn);background:var(--warn-bg);color:var(--ink);border-radius:8px;padding:10px 14px;margin:14px 0 0;font-size:14px;max-width:none}
+input[type=range]{width:200px;accent-color:var(--acc)}
+.empty{padding:36px 20px;text-align:center;color:var(--ink2)}
+
+.lyr{padding:18px 22px;margin-top:16px}
+.card .lyr{box-shadow:none}
+.lyr h3{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:17px;font-weight:700;margin:0 0 10px;padding-bottom:10px;border-bottom:1px solid var(--rule)}
+.lyr h3::before{content:"";width:4px;height:20px;border-radius:2px;background:var(--acc)}
+.lyr h3 span{font-weight:500;font-size:12.5px;color:var(--ink2);background:var(--panel2);border:1px solid var(--rule);border-radius:999px;padding:2px 10px}
+.lyr td.big{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
+.lyr td.cov{font-size:16px;font-weight:700;color:var(--acc);font-variant-numeric:tabular-nums}
+.lyr .lit{font-size:12px;color:var(--ink2);font-weight:400}
+.lyr ul{list-style:none;margin:14px 0 0;padding:10px 14px;font-size:13px;color:var(--warn);background:var(--warn-bg);border:1px solid var(--warn-bd);border-radius:8px}
+.lyr ul li{padding-left:22px;position:relative;margin:2px 0}
+.lyr ul li::before{content:"!";position:absolute;left:0;top:2px;width:15px;height:15px;border-radius:50%;background:var(--warn);color:var(--panel);font-size:11px;font-weight:700;display:grid;place-items:center;line-height:1}
+tr.rec td{background:var(--acc-soft);border-top:2px solid var(--acc);font-weight:600}
+tbody tr.rec:hover td{background:var(--acc-soft)}
+button.kpi{border:0;border-radius:0;text-align:left;font:inherit;color:var(--ink);cursor:pointer;min-height:0;display:block;width:100%}
+button.kpi:hover{background:var(--panel2)}button.kpi[aria-pressed=true]{box-shadow:inset 0 -3px 0 var(--acc)}
+.kpi .sym{font-size:15px;font-weight:700}.kpi .cov{font-size:16px;font-weight:600;margin-top:4px}
+tr.subr td{font-size:12.5px;color:var(--ink2);border-bottom:1px dotted var(--rule);padding-top:4px;padding-bottom:4px}
+tr.subr td:first-child{padding-left:24px}
+.srcbox{display:flex;flex-wrap:wrap;gap:8px 22px;margin:10px 0 6px;font-size:14px}
+.srcbox fieldset{border:1px solid var(--rule);border-radius:8px;padding:6px 12px 8px;margin:0}.srcbox legend{font-weight:600;padding:0 4px}
+.srcbox label{margin-right:12px;white-space:nowrap;display:inline-flex;align-items:center;gap:5px;min-height:32px}
+.srcbox input{width:18px;height:18px;accent-color:var(--acc)}
+
+.foot{border-top:1px solid var(--rule);color:var(--ink2);font-size:12.5px}
+.foot .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding:16px max(4vw,16px) 24px}
+
+@media(max-width:900px){.drow{grid-template-columns:36px minmax(0,1fr) minmax(0,1fr)}.drow .fl{grid-column:2/-1}.drow .rm{grid-column:2/-1;justify-self:start}}
+@media(max-width:820px){.grid2{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.tag{display:none}}
+@media(max-width:600px){.inbox{padding:16px}.submitbar{margin:16px -16px -16px;padding:14px 16px}.card,.lyr{padding:14px 16px}.drow{grid-template-columns:minmax(0,1fr)}.drow>*{grid-column:1/-1!important}.drow .num{justify-self:start}table{font-size:13px}.fig{min-height:280px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--ink2)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.view.on{animation:fade .2s ease}@keyframes fade{from{opacity:0}to{opacity:1}}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="appbar"><div class="wrap">
+ <div class="brand">
+  <svg viewBox="0 0 34 34" aria-hidden="true"><rect x="1" y="1" width="32" height="32" rx="7" fill="#2f7bd0"/><path d="M7 11h20" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M7 17c4-2 8 2 12 0s6-1 8 0" stroke="#cfe3f8" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M7 23c4 2 8-2 12 0s6 1 8 0" stroke="#9cc6ef" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>
+  <div><div class="bt">RFEM Site Characterisation</div><div class="bs">Field test data to random-field inputs for PLAXIS 3D</div></div>
+ </div>
+ <span class="tag">Micropile-supported deep excavation</span>
+</div></div>
+<header class="band" style="padding-bottom:8px"><div class="wrap">
+ <h1>Site data to random-field inputs</h1>
+ <p class="sub">SPT, CPT/CPTu and MASW results in; c′, φ′, γ and G0 with mean, COV and scales of fluctuation per soil layer out, ready for the 3D RFEM model of the micropile-supported excavation.</p>
+
+ <div class="inbox" id="inbox">
+  <h2><span class="ttl"><span class="step">1</span>Field data input</span> <span class="small" id="src"></span></h2>
+  <p class="small" style="margin:0 0 4px">For each file: first select the file type and the type of field data, then choose the file. Columns are listed under each row; <code>layer</code> and coordinates are optional but needed for layer statistics and δh. Any file may also have a <code>gwt_m</code> column (water table depth per record or per borehole).</p>
+  <div id="rows"></div>
+  <div class="bar" style="margin-top:8px">
+   <button id="btnAdd">+ Add another data file</button>
+   <button id="btnDemo">Load demo data</button>
+   <button class="ghost" id="btnClear">Clear all</button>
+  </div>
+  <details class="settings"><summary>Correlation settings</summary>
+   <div class="sgrp"><div class="sgt">SPT</div><div class="bar">
+    <label class="f">Vs from SPT-N (field N)<select id="selVs">
+     <option value="ncs">NCS Chennai 2025: 85.23 N^0.479</option>
+     <option value="mah">Maheswari et al. 2010: 95.64 N^0.301</option>
+     <option value="imai">Imai 1977 (clay): 102 N^0.292</option></select></label>
+    <label class="f">su = f1·N60, f1 (kPa)<input type="number" id="inF1" value="4.5" step="0.5" min="1" style="width:120px"></label>
+    <label class="f">φ′ from SPT<select id="selPhiN">
+     <option value="20">√(20·N1,60) + 20 (original dashboard)</option>
+     <option value="15.4">√(15.4·N1,60) + 20 (60 % energy basis)</option></select></label>
+    <label class="f">Hammer energy ratio ER (%)<input type="number" id="inER" value="60" step="5" min="20" max="120" style="width:130px"></label>
+    <label class="f">Refusal cap Nmax<input type="number" id="inNmax" value="50" step="5" min="10" style="width:120px"></label></div>
+    <p class="small">N60 = N·ER/60. Keep ER = 60 if your N-values are already N60. Manual donut hammers with rope and cathead deliver less energy; measured values of about 45–55 % are reported for them. IS 2131 sets the test procedure but not an energy ratio, so use a measured or site-specific ER where you have one.</p></div>
+   <div class="sgrp"><div class="sgt">CPT</div><div class="bar">
+    <label class="f">Cone factor Nkt<input type="number" id="inNkt" value="14" step="1" min="5" style="width:120px"></label>
+    <label class="f">Cone area ratio a<input type="number" id="inArea" value="0.80" step="0.01" min="0.5" max="1" style="width:120px"></label></div>
+    <p class="small">qt = qc + (1 − a)·u2 (Lunne et al. 1997). Use the a from the cone's calibration sheet; 0.75–0.85 is typical.</p></div>
+   <div class="sgrp"><div class="sgt">Ground water and clay</div><div class="bar">
+    <label class="f">Water table depth (m)<input type="number" id="inGwt" value="1.5" step="0.5" min="0" style="width:130px"></label>
+    <label class="f">Clay c′/su ratio<input type="number" id="inCsu" value="0.10" step="0.01" min="0" max="1" style="width:120px"></label></div>
+    <p class="small">The water table depth is used for records without a <code>gwt_m</code> value. c′/su = 0.10 for overconsolidated clay (Sorensen &amp; Okkels 2013); set 0 for normally consolidated soft clay (c′ taken as zero). Lab c′ is used as measured.</p></div>
+   <div class="sgrp"><div class="sgt">PLAXIS HS-Small G0,ref</div><div class="bar">
+    <label class="f">pref (kPa)<input type="number" id="inPref" value="100" step="10" min="1" style="width:110px"></label>
+    <label class="f">m, sand<input type="number" id="inMs" value="0.5" step="0.05" min="0" max="1.5" style="width:100px"></label>
+    <label class="f">m, clay<input type="number" id="inMc" value="0.8" step="0.05" min="0" max="1.5" style="width:100px"></label></div>
+    <p class="small">G0 = G0,ref·[(c′cos φ′ + σ′3 sin φ′)/(c′cos φ′ + pref sin φ′)]^m with σ′3 = K0·σ′v and K0 = 1 − sin φ′ (Benz 2007; Jaky 1944). m is about 0.5 for sand and 0.5–1.0 for clay.</p></div>
+  </details>
+  <div class="bar submitbar">
+   <button class="pri" id="btnSubmit">Submit and calculate</button>
+   <span class="small" id="submitMsg" role="status" aria-live="polite"></span>
+  </div>
+ </div>
+
+ <section class="outbox" aria-labelledby="outT">
+  <h2 id="outT"><span class="ttl"><span class="step">2</span>Output for PLAXIS RFEM</span></h2>
+  <p class="small" style="margin:0">Per soil layer: c′, φ′, γ, G0 and the HS-Small G0,ref, their COV, the scales of fluctuation δv and δh, and the cross-correlation matrix.</p>
+  <p class="note" id="pendNote" hidden>The inputs have changed since the last submission. The results below are from the last submission: press <b>Submit and calculate</b> to update them.</p>
+  <nav class="tabs" aria-label="Output sections" style="margin-top:12px">
+   <a href="#parameters">Soil parameters</a><a href="#cov">COV</a><a href="#scales">δv and δh</a><a href="#xcorr">Cross-correlation</a><a href="#export">Export report</a>
+  </nav>
+  <div class="view" id="v-parameters"><div class="card top">
+   <h3 style="font-size:20px">Soil parameter values</h3>
+   <p class="small">Mean of every test that gives the parameter in the layer, with the spread, the change with depth and the mean from each test on its own.</p>
+   <div id="outParams"></div></div></div>
+  <div class="view" id="v-cov"><div class="card top">
+   <h3 style="font-size:20px">Coefficient of variation</h3>
+   <p class="small" style="max-width:80ch">One test type gives the parameter, or fewer than 2 values: <b>design COV = published value</b>. Two or more test types: <b>design COV = the larger of the calculated and the published value.</b></p>
+   <div class="bar" style="margin:4px 0 6px"><label class="f">Published COV to use<select id="selLit"><option value="t">Typical value</option><option value="hi">Upper bound</option><option value="lo">Lower bound</option></select></label></div>
+   <div id="outCov"></div>
+   <details class="settings" style="margin-top:16px"><summary>Published COV values and references (editable)</summary>
+    <div class="scroll" style="margin-top:8px"><table class="stack" id="tblLit"></table></div>
+    <div class="bar"><button class="ghost" id="btnLitReset">Reset to published values</button></div>
+    <p class="small">Rows marked “assumed” have no single published value for that test; replace them with a value from a paper you can cite.</p></details>
+  </div></div>
+  <div class="view" id="v-scales"><div class="card top">
+   <h3 style="font-size:20px">Scales of fluctuation δv and δh</h3>
+   <p class="small" style="max-width:80ch">Fitted with the Gaussian correlation ρ = exp(−π(τ/δ)²), the same form as the RFEM model, after removing the depth trend. δv from the autocorrelation within each borehole or sounding; δh from a variogram between locations. “Literature” = not estimable from the data (Phoon &amp; Kulhawy 1999a: δv 2–6 m, δh 40–60 m; lower ends used). “≤” = the data can only give an upper bound (test interval or closest spacing).</p>
+   <div id="outScales"></div></div></div>
+  <div class="view" id="v-xcorr"><div class="card top">
+   <h3 style="font-size:20px">Cross-correlation between parameters</h3>
+   <p class="small" style="max-width:85ch">Pearson correlation of the detrended values of c′, φ′, γ and G0 in each layer (depth trend and each test's mean offset removed). <b>Same-test</b> pairs come from one reading, for example φ′ and γ from the same CPT reading; they are mainly produced by the correlation formulas, so they are shown but not used. <b>Independent</b> pairs come from lab samples or from two different tests within 0.75 m depth and 15 m plan distance. With 10 or more independent pairs the data value is recommended; otherwise a literature default. For <b>c′–φ′</b> only lab samples count, because c′ from SPT and CPT is a rule of thumb. You can edit the last column: the Cholesky check updates straight away and the edited values go into the exports. G0,ref takes the correlations of G0.</p>
+   <div id="outXcorr"></div>
+   <div class="bar"><button class="ghost" id="btnXcReset">Reset to recommended values</button></div></div></div>
+  <div class="view" id="v-export"><div class="card top">
+   <h3 style="font-size:20px">Export the whole report</h3>
+   <p class="small" style="max-width:80ch">The report contains the input files and settings, soil parameter values, COV (calculated, published and design), δv and δh with their source, the cross-correlation matrix and its Cholesky check, the warnings, the methods and the references.</p>
+   <div class="bar">
+    <button class="pri" id="btnRepHtml">Report (.html, print to PDF)</button>
+    <button id="btnRepXlsx">Excel workbook (.xlsx)</button>
+    <button id="btnRepCsv">Values only (.csv)</button>
+    <button class="ghost" id="btnCopy">Copy values</button>
+   </div>
+   <p class="small" id="copyMsg" role="status" style="margin-top:8px"></p>
+   <details class="settings" style="margin-top:12px"><summary>How the values are obtained</summary>
+   <div class="small" style="max-width:80ch;margin-top:8px" id="methods">
+   <p><b>Vertical stress</b>: σv = ∫γ dz is integrated down each borehole or sounding through its own logged layers (the site-wide layer sequence is used above its first record), with each layer's mean γ, in 3 passes because γ is itself estimated from the data. σ′v = σv − u0 with the hydrostatic u0 from <code>gwt_m</code> or the global water table.</p>
+   <p><b>SPT</b>: N is capped at the refusal value Nmax, then N60 = N·ER/60 and N1,60 = CN·N60 with CN = min(√(100/σ′v), 1.7) (Liao &amp; Whitman 1986; cap after Youd et al. 2001). φ′ = √(k·N1,60) + 20 (Hatanaka &amp; Uchida 1996) with k = 20 or 15.4 as selected: 15.4 = 20·60/78 applies if the original N1 is on a Japanese hammer energy of about 78 %. Verify k in the original paper or FHWA NHI-01-031; su = f1·N60. The selected Vs–N correlation uses the field N, as it was fitted to field N.</p>
+   <p><b>CPT</b>: qt = qc + (1 − a)·u2; readings with qn = qt − σv ≤ 0 are skipped. su = qn/Nkt; φ′ by Kulhawy &amp; Mayne (1990) in sand and the CPTu NTH method (Mayne 2007) in clay when u2 is given; γ by Robertson &amp; Cabal (2010); Vs by Robertson (2009).</p>
+   <p><b>c′</b> = (c′/su)·su in clay and silt layers from SPT and CPT (0.10 after Sorensen &amp; Okkels 2013), lab c′ as measured; sand layers c′ = 0. <b>γ</b> from Vs by Mayne (2001). <b>G0</b> = ρVs² with Vs from MASW, CPT or SPT, or lab G0. Empirical φ′ is clamped to 15–50° and empirical γ outside 12–24 kN/m³ is rejected; the counts are listed in each layer's warnings.</p>
+   <p><b>G0,ref</b> for PLAXIS HS-Small: each G0 value is divided by [(c′cos φ′ + σ′3 sin φ′)/(c′cos φ′ + pref sin φ′)]^m with the layer's mean c′ and φ′, σ′3 = K0·σ′v and K0 = 1 − sin φ′ (Benz 2007; Jaky 1944). Jaky's K0 is for normally consolidated soil; in overconsolidated clay K0 is higher and G0,ref is overestimated.</p>
+   <p><b>COV</b>: one test type, the published COV for that parameter and test; two or more, the larger of the calculated and published COV. G0,ref uses the published COV of G0.</p>
+   <p><b>δv, δh</b>: need 8 or more values, closely spaced readings and at least 6 locations; otherwise the literature value is given. The layer value is the median over c′, φ′, γ and G0.</p>
+   <p><b>Cross-correlation</b>: only independent pairs (lab samples, or different tests close together) are used for the recommended value, and only when there are 10 or more of them. For c′–φ′ only lab samples that give both values are used, detrended on their own, because c′ from SPT and CPT is a fixed multiple of su and hides the real correlation. Otherwise c′–φ′ = −0.5 (negative correlation reported by Lumb 1970 and Cherubini 2000; −0.5 is an assumed mid value) and 0 for the other pairs. The matrix must be positive definite (Cholesky factorisation) to generate correlated random fields.</p></div></details>
+  </div></div>
+ </section>
+</div></header>
+<footer class="foot"><div class="wrap">
+ <span>Runs entirely in your browser: field data never leaves this computer.</span>
+ <span>Methods and references: Export report tab → How the values are obtained.</span>
+</div></footer>
+<div id="tip"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ---------- data and file types
+const FTYPES={csv:{l:'CSV (.csv)',acc:'.csv,text/csv'},xlsx:{l:'Excel (.xlsx, .xls)',acc:'.xlsx,.xls'},txt:{l:'Text, tab or space separated (.txt, .tsv)',acc:'.txt,.tsv,.dat'}};
+const DTYPES={
+ spt:{l:'SPT (borehole N-values)',id:'bh_id',cols:['bh_id','x_m','y_m','depth_m','layer','N'],need:['N'],ex:'BH01,412350,1435120,1.5,CLAY,4'},
+ cpt:{l:'CPT / CPTu (qc, fs, u2)',id:'cpt_id',cols:['cpt_id','x_m','y_m','depth_m','layer','qc_MPa','fs_kPa','u2_kPa'],need:['qc'],ex:'CPT01,412360,1435130,0.5,CLAY,0.45,12,60'},
+ masw:{l:'MASW / seismic (Vs profile)',id:'site_id',cols:['site_id','x_m','y_m','depth_m','layer','Vs_mps'],need:['Vs'],ex:'M01,412355,1435125,1.0,CLAY,150'},
+ lab:{l:'Lab tests (c′, φ′, γ, G0)',id:'sample_id',cols:['sample_id','x_m','y_m','depth_m','layer','c_kPa','phi_deg','gamma_kNm3','G0_MPa'],need:[],any:['cLab','phiLab','gLab','G0Lab'],ex:'BH01,412350,1435120,3.0,CLAY,5,24,17.2,28'}};
+const ALIAS={id:['bh_id','cpt_id','site_id','sample_id','lab_id','id','bh','borehole','sounding','location'],x:['x_m','x','easting'],y:['y_m','y','northing'],z:['depth_m','depth','z','depth (m)'],L:['layer','soil','unit','stratum'],
+ N:['n','spt_n','n60','spt','n_value'],qc:['qc_mpa','qc','qt_mpa','qt'],fs:['fs_kpa','fs'],u2:['u2_kpa','u2','u_kpa'],Vs:['vs_mps','vs','vs (m/s)'],
+ cLab:['c_kpa','c','c_eff_kpa','cohesion'],phiLab:['phi_deg','phi','friction_angle'],gLab:['gamma_knm3','gamma_kn_m3','gamma','unit_weight'],G0Lab:['g0_mpa','g0'],gwt:['gwt_m','gwt','water_table_m','wt_m']};
+const PARAMS={N:{l:'SPT-N',u:'blows',s:'spt'},phiN:{l:'φ′ from SPT',u:'°',s:'spt'},suN:{l:'su from SPT',u:'kPa',s:'spt'},VsN:{l:'Vs from SPT',u:'m/s',s:'spt'},G0N:{l:'G0 from SPT',u:'MPa',s:'spt'},
+ cN:{l:'c′ from SPT (0.1·su)',u:'kPa',s:'spt'},gN:{l:'γ from SPT (via Vs)',u:'kN/m³',s:'spt'},
+ qc:{l:'CPT qc',u:'MPa',s:'cpt'},suC:{l:'su from CPT',u:'kPa',s:'cpt'},phiC:{l:'φ′ from CPT (sand)',u:'°',s:'cpt'},phiU:{l:'φ′ from CPTu (NTH, clay)',u:'°',s:'cpt'},
+ cC:{l:'c′ from CPT (0.1·su)',u:'kPa',s:'cpt'},gC:{l:'γ from CPT',u:'kN/m³',s:'cpt'},VsC:{l:'Vs from CPT',u:'m/s',s:'cpt'},G0C:{l:'G0 from CPT',u:'MPa',s:'cpt'},
+ Vs:{l:'Vs measured',u:'m/s',s:'masw'},gV:{l:'γ from Vs (MASW)',u:'kN/m³',s:'masw'},G0M:{l:'G0 from measured Vs',u:'MPa',s:'masw'},
+ N60:{l:'SPT N60',u:'blows',s:'spt'},cLab:{l:'c′ from lab',u:'kPa',s:'lab'},phiLab:{l:'φ′ from lab',u:'°',s:'lab'},gLab:{l:'γ from lab',u:'kN/m³',s:'lab'},G0Lab:{l:'G0 from lab',u:'MPa',s:'lab'}};
+// the four outputs and the tests that supply each (test: row field)
+const TARGETS={c:{l:'c′',name:'Effective cohesion',u:'kPa',src:{spt:'cN',cpt:'cC',lab:'cLab'}},
+ phi:{l:'φ′',name:'Friction angle',u:'°',src:{spt:'phiN',cpt:'phiCx',lab:'phiLab'}},
+ gamma:{l:'γ',name:'Unit weight',u:'kN/m³',src:{spt:'gN',cpt:'gC',masw:'gV',lab:'gLab'}},
+ G0:{l:'G0',name:'Small-strain shear modulus',u:'MPa',src:{masw:'G0M',spt:'G0N',cpt:'G0C',lab:'G0Lab'}},
+ G0ref:{l:'G0,ref',name:'HS-Small reference G0 (at pref)',u:'MPa',src:{masw:'G0Mr',spt:'G0Nr',cpt:'G0Cr',lab:'G0Labr'}}};
+const SRCL={spt:'SPT',cpt:'CPT',masw:'MASW',lab:'Lab'};
+// published COV values: parameter|test -> typical, low, high, reference
+const LIT0=[
+ ['c','spt',0.475,0.40,0.55,'c′ = 0.1·su (Sorensen & Okkels 2013, overconsolidated clays). COV taken as that of su from SPT-N in clay, 40–55 %: Phoon & Kulhawy (1999b), Can. Geotech. J. 36, Table 5',0],
+ ['c','cpt',0.35,0.30,0.40,'c′ = 0.1·su. COV taken as that of su from CPT qT in clay, 30–40 %: Phoon & Kulhawy (1999b), Table 5',0],
+ ['phi','cpt',0.125,0.10,0.15,'Phoon & Kulhawy (1999b), Table 5: φ′ (triaxial compression) from CPT qT, sand, 10–15 %. Also used for the CPTu NTH method in clay',0],
+ ['phi','spt',0.125,0.10,0.15,'Phoon & Kulhawy (1999b) give no SPT row; the CPT-based 10–15 % is adopted',1],
+ ['gamma','cpt',0.08,0.05,0.12,'No published COV for γ from CPT (Robertson & Cabal 2010); measured γ varies 3–7 % (Duncan 2000), widened for the correlation',1],
+ ['gamma','masw',0.08,0.05,0.12,'No published COV for γ from Vs (Mayne 2001); measured γ varies 3–7 % (Duncan 2000), widened for the correlation',1],
+ ['gamma','spt',0.10,0.07,0.15,'γ from SPT goes through two correlations (Vs–N, then Mayne 2001); widened further',1],
+ ['G0','masw',0.20,0.10,0.26,'Vs from surface-wave tests has COV below 13 % (SASW field study, ICSMGE 1997); G0 ∝ Vs², so COV(G0) ≈ 2 × COV(Vs)',0],
+ ['G0','cpt',0.35,0.25,0.50,'No single published value: transformation error of CPT-to-Vs correlations (reviewed by Stuyts et al. 2024, Geotechnics)',1],
+ ['G0','spt',0.45,0.30,0.60,'No single published value: scatter of Vs–N correlations (NCS Chennai Eq. 7.1 has R² = 0.31)',1],
+ ['c','lab',0.30,0.20,0.40,'Measured c′: no single value in Phoon & Kulhawy (1999a); 20–40 % is commonly adopted for c′ in reliability studies',1],
+ ['phi','lab',0.10,0.05,0.15,'Measured φ′ (triaxial): inherent variability 5–15 %, Phoon & Kulhawy (1999a); 2–13 %, Duncan (2000)',0],
+ ['gamma','lab',0.05,0.03,0.07,'Measured γ: 3–7 %, Duncan (2000)',0],
+ ['G0','lab',0.20,0.10,0.30,'Lab G0 (resonant column or bender elements): no single published value',1]];
+let LIT=LIT0.map(r=>({k:r[0],t:r[1],v:{t:r[2],lo:r[3],hi:r[4]},ref:r[5],assumed:r[6]}));
+const litRow=(k,t)=>{if(k=='G0ref')k='G0';return LIT.find(r=>r.k==k&&r.t==t)};
+function paperCov(k,srcs){const basis=$('selLit')?$('selLit').value:'t';let best=null;
+ for(const t of srcs){const r=litRow(k,t);if(r&&(!best||r.v[basis]>best.v))best={v:r.v[basis],t,ref:r.ref,assumed:r.assumed}}return best}
+function design(s,k){if(!s||!TARGETS[k])return;const P=paperCov(k,s.srcs);s.covCalc=s.cov;s.covPaper=P?P.v:NaN;s.paper=P;
+ const multi=s.srcs.length>1;
+ if(!multi||!isFinite(s.covCalc)){s.covDesign=isFinite(s.covPaper)?s.covPaper:s.covCalc;s.basis=isFinite(s.covPaper)?'paper (one test type)':'calculated (no published value)'}
+ else if(!isFinite(s.covPaper)||s.covCalc>=s.covPaper){s.covDesign=s.covCalc;s.basis='calculated (larger)'}
+ else{s.covDesign=s.covPaper;s.basis='paper (larger)'}}
+const lbl=k=>TARGETS[k]?{l:TARGETS[k].l+' combined',u:TARGETS[k].u}:PARAMS[k];
+const clayLike=L=>/CLAY|SILT|\bCH\b|\bCL\b|\bCI\b|\bMH\b|\bML\b|\bMI\b|\bOH\b/.test(L);
+const S={ds:[],rows:[],layers:[],layer:null,param:'phi',truth:null,stats:{},off:new Set(),auto:true,hasU:{},xcEdit:{},xc:{},chk:{},set:null};
+let nextId=1;
+
+// ---------- random numbers and fields
+function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function gauss(r){let u=0;while(!u)u=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*r())}
+function modes(r,dh,dv,M){const sh=Math.sqrt(2*Math.PI)/dh,sv=Math.sqrt(2*Math.PI)/dv,m=[];for(let i=0;i<M;i++)m.push([gauss(r)*sh,gauss(r)*sh,gauss(r)*sv,gauss(r),gauss(r)]);return m}
+function fieldAt(m,x,y,z){let s=0;for(const k of m){const a=k[0]*x+k[1]*y+k[2]*z;s+=k[3]*Math.cos(a)+k[4]*Math.sin(a)}return s/Math.sqrt(m.length)}
+
+// ---------- demo virtual site: SPT + CPTu + MASW
+function demoSets(){
+ const r=rng(11),T={CLAY:{top:0,bot:12,m0:3,mz:0.45,cov:0.30,dv:2.0,dh:40,g:17,c:15,phi:21},SAND:{top:12,bot:30,m0:9,mz:0.9,cov:0.25,dv:3.0,dh:60,g:18.5,c:2,phi:32}};
+ const bh=[];for(let i=0;i<3;i++)for(let j=0;j<3;j++){const x=40+i*70+gauss(r)*5,y=40+j*70+gauss(r)*5;bh.push([x,y]);if((i+j)%2==0){const a=r()*6.28,d=8+r()*20;bh.push([x+d*Math.cos(a),y+d*Math.sin(a)])}}
+ const mC=modes(r,40,2,600),mS=modes(r,60,3,600),Nf=(x,y,z)=>{const L=z<=12?'CLAY':'SAND',t=T[L],e=fieldAt(L=='CLAY'?mC:mS,x,y,z),s=Math.sqrt(Math.log(1+t.cov*t.cov));return[L,(t.m0+t.mz*(z-t.top))*Math.exp(s*e-s*s/2),e]};
+ const id=b=>'BH'+String(b+1).padStart(2,'0'),spt=[],masw=[],cpt=[];
+ bh.forEach((p,b)=>{for(let z=1.5;z<=30.01;z+=1.5){const[L,N]=Nf(p[0],p[1],z);spt.push([id(b),p[0].toFixed(1),p[1].toFixed(1),z.toFixed(1),L,Math.max(1,Math.round(N))])}
+  if(b%3==0)for(let z=1;z<=30;z+=1){const[L,N]=Nf(p[0]+3,p[1],z);masw.push(['M'+String(b+1).padStart(2,'0'),(p[0]+3).toFixed(1),p[1].toFixed(1),z.toFixed(1),L,Math.round(95.64*Math.pow(N,0.301)*Math.exp(0.06*gauss(r)))])}
+  if(b%4==1)for(let z=0.5;z<=25;z+=0.5){const[L,N]=Nf(p[0]-2,p[1]+2,z),qc=L=='CLAY'?0.05*N+0.02*z:0.45*N,rf=L=='CLAY'?0.04:0.012,u0=9.81*Math.max(z-1.5,0),u2=L=='CLAY'?u0+0.6*Math.max(qc*1000-17*z,0)*Math.exp(0.08*gauss(r)):u0;cpt.push(['C'+String(b+1).padStart(2,'0'),(p[0]-2).toFixed(1),(p[1]+2).toFixed(1),z.toFixed(1),L,qc.toFixed(3),(qc*1000*rf*Math.exp(0.1*gauss(r))).toFixed(1),u2.toFixed(1)])}
+  });
+ S.truth={CLAY:{N:{cov:0.30,dv:2.0,dh:40}},SAND:{N:{cov:0.25,dv:3.0,dh:60}}};
+ const mk=(dtype,name,rows)=>{const t=[DTYPES[dtype].cols];rows.forEach(r=>t.push(r.map(String)));return{id:nextId++,ftype:'csv',dtype,name,table:t,demo:1}};
+ // synthetic lab tests on samples from every third borehole; c′ and φ′ negatively correlated (ρ = −0.5)
+ const lab=[];bh.forEach((p,b)=>{if(b%3!=1)return;for(let z=2;z<=28;z+=2){const[L,N]=Nf(p[0],p[1],z),e1=gauss(r),e2=-0.5*e1+Math.sqrt(0.75)*gauss(r),clay=L=='CLAY';
+  const c=clay?Math.max(0.5,5*(1+0.3*e1)):'',phi=(clay?24:33)*(1+0.08*e2),g=(clay?17:18.8)*(1+0.04*gauss(r)),vs=0.95*95.64*Math.pow(Math.max(N,1),0.301);
+  lab.push([id(b),p[0].toFixed(1),p[1].toFixed(1),z.toFixed(1),L,c===''?'':c.toFixed(1),phi.toFixed(1),g.toFixed(2),(g/9.81*vs*vs/1000).toFixed(1)])}});
+ return[mk('spt','demo_spt.csv',spt),mk('cpt','demo_cpt.csv',cpt),mk('masw','demo_masw.csv',masw),mk('lab','demo_lab.csv',lab)]}
+
+// ---------- reading files
+function splitText(txt,ftype){const lines=txt.replace(/^﻿/,'').split(/\r?\n/).filter(l=>l.trim());
+ const sep=ftype=='csv'?(lines[0].includes(';')&&!lines[0].includes(',')?';':','):(lines[0].includes('\t')?'\t':/,/.test(lines[0])?',':/\s+/);
+ return lines.map(l=>l.split(sep).map(s=>s.trim().replace(/^"|"$/g,'')))}
+async function readFile(file,ftype){
+ if(ftype=='xlsx'){if(!window.XLSX)throw Error('the Excel reader could not load; save the sheet as CSV and choose CSV instead.');
+  const wb=XLSX.read(await file.arrayBuffer(),{type:'array'}),ws=wb.Sheets[wb.SheetNames[0]];
+  return XLSX.utils.sheet_to_json(ws,{header:1,raw:false,defval:''}).filter(r=>r.some(c=>String(c).trim())).map(r=>r.map(c=>String(c).trim()))}
+ return splitText(await file.text(),ftype)}
+function tableToRows(t,dtype,dsid){
+ if(!t||t.length<2)throw Error('the file has no data rows.');
+ const h=t[0].map(s=>String(s).trim().toLowerCase()),ci=k=>{for(const a of ALIAS[k]){const i=h.indexOf(a);if(i>=0)return i}return -1};
+ const c={};for(const k in ALIAS)c[k]=ci(k);
+ const miss=[];if(c.z<0)miss.push('depth_m');for(const k of DTYPES[dtype].need)if(c[k]<0)miss.push(DTYPES[dtype].cols.find(x=>x.toLowerCase().startsWith(k.toLowerCase()))||k);
+ if(DTYPES[dtype].any&&!DTYPES[dtype].any.some(k=>c[k]>=0))miss.push('at least one of '+DTYPES[dtype].cols.slice(5).join(', '));
+ if(miss.length)throw Error('missing column(s): '+miss.join(', ')+'. Found: '+t[0].join(', '));
+ const num=(a,i)=>{if(i<0)return NaN;const v=String(a[i]??'').trim();return v===''?NaN:+v};
+ const rows=t.slice(1).map((a,k)=>({src:dtype,ds:dsid,bh:c.id>=0?String(a[c.id]).trim()||('P'+k):DTYPES[dtype].id.slice(0,3).toUpperCase()+dsid,x:num(a,c.x)||0,y:num(a,c.y)||0,z:num(a,c.z),
+  layer:c.L>=0&&String(a[c.L]).trim()?String(a[c.L]).trim().toUpperCase():'ALL',
+  N:dtype=='spt'?num(a,c.N):NaN,qc:dtype=='cpt'?num(a,c.qc):NaN,fs:dtype=='cpt'?num(a,c.fs):NaN,u2:dtype=='cpt'?num(a,c.u2):NaN,Vs:dtype=='masw'?num(a,c.Vs):NaN,
+  cLab:dtype=='lab'?num(a,c.cLab):NaN,phiLab:dtype=='lab'?num(a,c.phiLab):NaN,gLab:dtype=='lab'?num(a,c.gLab):NaN,G0Lab:dtype=='lab'?num(a,c.G0Lab):NaN,gwt:num(a,c.gwt)})).filter(r=>isFinite(r.z));
+ if(!rows.length)throw Error('no rows with a numeric depth.');
+ // gwt_m may be given on every record or once per borehole: fill the blanks of a borehole from its own value
+ const gw={};rows.forEach(r=>{if(isFinite(r.gwt)&&!(r.bh in gw))gw[r.bh]=r.gwt});rows.forEach(r=>{if(!isFinite(r.gwt)&&r.bh in gw)r.gwt=gw[r.bh]});
+ return rows}
+
+// ---------- input register UI
+function rowHtml(d,i){
+ const ft=Object.entries(FTYPES).map(([k,v])=>`<option value="${k}"${d.ftype==k?' selected':''}>${esc(v.l)}</option>`).join(''),
+  dt=Object.entries(DTYPES).map(([k,v])=>`<option value="${k}"${d.dtype==k?' selected':''}>${esc(v.l)}</option>`).join(''),ready=d.ftype&&d.dtype;
+ let st;if(d.err)st=`<span class="err">Could not read ${esc(d.name||'file')}: ${esc(d.err)}</span>`;
+ else if(d.rows)st=`<span class="ok">✓ ${esc(d.name)}</span> · <b>${d.rows.length}</b> rows from <b>${new Set(d.rows.map(r=>r.bh)).size}</b> ${d.dtype=='cpt'?'soundings':d.dtype=='masw'?'sites':'boreholes'}, layers ${esc([...new Set(d.rows.map(r=>r.layer))].join(', '))}${d.demo?' (demo)':''}`;
+ else st=ready?`Columns: <code>${DTYPES[d.dtype].cols.join(', ')}</code>${d.dtype=='lab'?' (any of the four values; blanks allowed)':''} · optional <code>gwt_m</code> &nbsp;<button class="ghost cp" data-i="${d.id}" style="min-height:32px;padding:2px 6px">Copy template</button>`:'Select the file type and the field data type to enable the file chooser.';
+ return `<div class="drow" data-id="${d.id}"><div class="num">${i+1}</div>
+  <label class="f">File type<select class="ft"><option value="">Select…</option>${ft}</select></label>
+  <label class="f">Field data type<select class="dt"><option value="">Select…</option>${dt}</select></label>
+  <label class="f fl">File<input type="file" class="fi" ${ready?'':'disabled'} accept="${ready?FTYPES[d.ftype].acc:''}"></label>
+  <button class="ghost rm" aria-label="Remove row ${i+1}">Remove</button>
+  <div class="st" role="status">${st}</div></div>`}
+function renderRows(){if(!S.ds.length)S.ds.push({id:nextId++,ftype:'',dtype:''});$('rows').innerHTML=S.ds.map(rowHtml).join('')}
+// Inputs only get staged here; the calculations run when the user presses Submit.
+function rebuild(){
+ const ok=S.ds.filter(d=>d.rows),n=ok.length,recs=ok.reduce((a,d)=>a+d.rows.length,0),lay=[...new Set(ok.flatMap(d=>d.rows.map(r=>r.layer)))];
+ $('src').textContent=n?`${n} file${n>1?'s':''} · ${recs} test records · layers: ${lay.join(', ')}`:'No data loaded';
+ markPending()}
+function markPending(){S.pending=true;
+ $('submitMsg').innerHTML='<span class="wait">Inputs ready. Press <b>Submit and calculate</b> to run all calculations.</span>';
+ $('pendNote').hidden=!S.submitted}
+function submit(){
+ const msg=$('submitMsg'),rowsOf=f=>S.ds.map((d,i)=>({d,i})).filter(({d})=>f(d)).map(x=>x.i+1).join(', ');
+ const bad=rowsOf(d=>d.err),noFile=rowsOf(d=>!d.rows&&!d.err&&(d.ftype||d.dtype));
+ if(!S.ds.some(d=>d.rows)){msg.innerHTML='<span class="err">Choose at least one data file (or press Load demo data) before submitting.</span>';return}
+ if(bad){msg.innerHTML=`<span class="err">Row ${bad} could not be read. Choose a correct file or remove the row, then submit again.</span>`;return}
+ if(noFile){msg.innerHTML=`<span class="err">Row ${noFile} has no file yet. Choose a file or remove the row, then submit again.</span>`;return}
+ S.rows=S.ds.filter(d=>d.rows).flatMap(d=>d.rows);S.layers=[...new Set(S.rows.map(r=>r.layer))];
+ if(!S.layers.includes(S.layer))S.layer=S.layers[0]||null;computeAll();renderAll();
+ S.pending=false;S.submitted=true;$('pendNote').hidden=true;
+ const n=S.ds.filter(d=>d.rows).length;
+ msg.innerHTML=`<span class="ok">✓ Calculated from ${n} file${n>1?'s':''} and ${S.rows.length} test records at ${new Date().toLocaleTimeString()}. Results are below.</span>`;
+ if(location.hash!=='#parameters')location.hash='#parameters';route();$('outT').scrollIntoView({behavior:'smooth',block:'start'})}
+$('rows').addEventListener('change',async e=>{const row=e.target.closest('.drow');if(!row)return;const d=S.ds.find(q=>q.id==row.dataset.id);
+ if(e.target.classList.contains('ft')||e.target.classList.contains('dt')){d[e.target.classList.contains('ft')?'ftype':'dtype']=e.target.value;
+  if(d.rows||d.err){delete d.rows;delete d.err;delete d.demo;renderRows();rebuild()}else renderRows();return}
+ if(e.target.classList.contains('fi')){const file=e.target.files[0];if(!file)return;d.name=file.name;delete d.err;delete d.demo;
+  try{d.table=await readFile(file,d.ftype);d.rows=tableToRows(d.table,d.dtype,d.id)}catch(er){delete d.rows;d.err=er.message}
+  if(d.rows&&S.ds.some(q=>q.demo)){S.ds=S.ds.filter(q=>!q.demo);S.truth=null}renderRows();rebuild()}});
+$('rows').addEventListener('click',e=>{const row=e.target.closest('.drow');if(!row)return;
+ if(e.target.classList.contains('rm')){S.ds=S.ds.filter(q=>q.id!=row.dataset.id);if(!S.ds.some(q=>q.demo))S.truth=null;renderRows();rebuild()}
+ if(e.target.classList.contains('cp')){const d=S.ds.find(q=>q.id==e.target.dataset.i);const t=DTYPES[d.dtype].cols.join(',')+'\n'+DTYPES[d.dtype].ex+'\n';
+  navigator.clipboard.writeText(t).then(()=>e.target.textContent='Copied',()=>e.target.textContent='Copy blocked')}});
+$('btnAdd').onclick=()=>{S.ds.push({id:nextId++,ftype:'',dtype:''});renderRows();$('rows').lastElementChild.querySelector('.ft').focus()};
+$('btnDemo').onclick=()=>{const sets=demoSets();sets.forEach(d=>d.rows=tableToRows(d.table,d.dtype,d.id));S.ds=sets;renderRows();rebuild()};
+$('btnClear').onclick=()=>{S.ds=[];S.truth=null;renderRows();rebuild()};
+
+// ---------- derived parameters
+const VSC={ncs:[85.23,0.479],mah:[95.64,0.301],imai:[102,0.292]};
+const mayneG=(Vs,z)=>8.32*Math.log10(Vs)-1.61*Math.log10(Math.max(z,0.5)); // Mayne (2001), kN/m3
+function getSet(){const n=(id,d,lo,hi)=>{const v=parseFloat($(id).value);return isFinite(v)&&v>=lo&&v<=hi?v:d};
+ return{vs:VSC[$('selVs').value],kphi:+$('selPhiN').value||20,f1:n('inF1',4.5,0.1,50),nkt:n('inNkt',14,5,30),gwt:n('inGwt',0,0,1000),er:n('inER',60,20,120),nmax:n('inNmax',50,10,200),
+  a:n('inArea',0.8,0.5,1),csu:n('inCsu',0.1,0,1),pref:n('inPref',100,1,1000),ms:n('inMs',0.5,0,1.5),mc:n('inMc',0.8,0,1.5)}}
+// site-wide layer sequence ordered by mean depth; boundaries halfway between neighbouring layers' records
+function strat(){const b={};for(const r of S.rows){const o=b[r.layer]=b[r.layer]||{L:r.layer,min:1e9,max:-1e9,s:0,n:0};o.min=Math.min(o.min,r.z);o.max=Math.max(o.max,r.z);o.s+=r.z;o.n++}
+ const A=Object.values(b).sort((p,q)=>p.s/p.n-q.s/q.n);let top=0;
+ return A.map((o,i)=>{const bot=i<A.length-1?Math.max((o.max+A[i+1].min)/2,top):Infinity,seg={L:o.L,top,bot};top=bot;return seg})}
+// layer segments [from, to, layer] down one borehole or sounding: site sequence above its first record, then its own log
+function profile(R,G){const seg=[],z0=R[0].z;
+ for(const g of G){if(g.top>=z0)break;seg.push([g.top,Math.min(g.bot,z0),g.L])}
+ for(let i=0;i<R.length-1;i++){const a=R[i],b=R[i+1];if(a.layer==b.layer)seg.push([a.z,b.z,a.layer]);else{const m=(a.z+b.z)/2;seg.push([a.z,m,a.layer],[m,b.z,b.layer])}}
+ return seg}
+const sigv=(seg,z,gL)=>{let s=0;for(const[a,b,L]of seg){if(a>=z)break;s+=(gL[L]??18)*(Math.min(b,z)-a)}return s};
+const DERIVED=['N60','phiN','suN','VsN','G0N','gN','cN','qt','suC','phiC','phiU','phiCx','VsC','G0C','gC','cC','G0M','gV'];
+function derive(){
+ const P=S.set=getSet(),G=strat(),gL={};S.layers.forEach(L=>gL[L]=18);
+ const byB={};for(const r of S.rows)(byB[r.src+'|'+r.bh]=byB[r.src+'|'+r.bh]||[]).push(r);
+ const prof=Object.values(byB).map(R=>{R.sort((p,q)=>p.z-q.z);return[R,profile(R,G)]});
+ let C={};
+ for(let pass=0;pass<3;pass++){C={};
+  const cnt=(L,k)=>{const o=C[L]=C[L]||{Ncap:0,phiLo:0,phiHi:0,gRej:0,qnSkip:0};o[k]++};
+  const clampPhi=(v,L)=>!isFinite(v)?NaN:v<15?(cnt(L,'phiLo'),15):v>50?(cnt(L,'phiHi'),50):v;
+  const gOk=(v,L)=>!isFinite(v)?NaN:(v<12||v>24)?(cnt(L,'gRej'),NaN):v;
+  for(const[R,seg]of prof)for(const r of R){
+   const L=r.layer,g=gL[L],sv=sigv(seg,r.z,gL),gw=isFinite(r.gwt)?r.gwt:P.gwt,u0=9.81*Math.max(r.z-gw,0),se=Math.max(sv-u0,10),clay=clayLike(L);
+   r.sv=sv;r.u0=u0;r.se=se;for(const k of DERIVED)r[k]=NaN;r.phiSand=true;
+   if(isFinite(r.N)){let N=r.N;if(N>P.nmax){N=P.nmax;cnt(L,'Ncap')}
+    const N60=N*P.er/60,CN=Math.min(Math.sqrt(100/se),1.7);r.N60=N60;
+    r.phiN=clampPhi(Math.sqrt(P.kphi*N60*CN)+20,L);r.suN=P.f1*N60;
+    r.VsN=P.vs[0]*Math.pow(Math.max(N,0.5),P.vs[1]);r.gN=gOk(mayneG(r.VsN,r.z),L);r.G0N=(g/9.81)*r.VsN*r.VsN/1000;if(clay&&P.csu>0)r.cN=P.csu*r.suN}
+   if(isFinite(r.qc)){const qt=r.qc*1000+(isFinite(r.u2)?(1-P.a)*r.u2:0),qn=qt-sv;r.qt=qt;
+    if(qn<=0)cnt(L,'qnSkip');
+    else{r.suC=qn/P.nkt;if(clay&&P.csu>0)r.cC=P.csu*r.suC;
+     r.phiC=clampPhi(17.6+11*Math.log10(qt/100/Math.sqrt(se/100)),L);
+     if(isFinite(r.u2)){const Bq=(r.u2-u0)/qn,Qt=qn/se;if(Bq>0.1&&Bq<1&&Qt>1)r.phiU=clampPhi(29.5*Math.pow(Bq,0.121)*(0.256+0.336*Bq+Math.log10(Qt)),L)}
+     r.phiCx=clay&&isFinite(r.phiU)?r.phiU:r.phiC;r.phiSand=!(clay&&isFinite(r.phiU));
+     if(isFinite(r.fs)){const Rf=Math.max(r.fs/qt*100,0.1);r.gC=gOk(9.81*(0.27*Math.log10(Rf)+0.36*Math.log10(qt/100)+1.236),L);
+      const Q=qn/se,F=r.fs/qn*100,Ic=Math.sqrt((3.47-Math.log10(Math.max(Q,0.1)))**2+(Math.log10(Math.max(F,0.01))+1.22)**2);
+      r.VsC=Math.sqrt(Math.pow(10,0.55*Ic+1.68)*qn/100);r.G0C=(g/9.81)*r.VsC*r.VsC/1000}}}
+   if(isFinite(r.Vs)){r.gV=gOk(mayneG(r.Vs,r.z),L);r.G0M=(g/9.81)*r.Vs*r.Vs/1000}}
+  // layer γ for the next pass: mean of the accepted estimates and lab values
+  for(const L of S.layers){const v=S.rows.filter(r=>r.layer==L).flatMap(r=>[r.gC,r.gV,r.gN,r.gLab]).filter(x=>isFinite(x)&&x>=12&&x<=24);if(v.length)gL[L]=v.reduce((a,b)=>a+b)/v.length}}
+ S.chk=C;S.gL=gL;S.strat=G;
+ S.hasU={};for(const L of S.layers)S.hasU[L]=S.rows.some(r=>r.layer==L&&isFinite(r.phiU))}
+// PLAXIS HS-Small: G0 = G0ref·[(c′cosφ′ + σ′3 sinφ′)/(c′cosφ′ + pref sinφ′)]^m, σ′3 = K0σ′v, K0 = 1 − sinφ′ (Benz 2007; Jaky 1944)
+function normG0(){const P=S.set;S.g0={};
+ for(const L of S.layers){const st=S.stats[L]||{},phi=st.phi?st.phi.mean:NaN,c=st.c?Math.max(st.c.mean,0):0,m=clayLike(L)?P.mc:P.ms,ph=phi*Math.PI/180,K0=1-Math.sin(ph);
+  S.g0[L]={phi,c,m,K0};
+  for(const r of S.rows){if(r.layer!=L)continue;
+   for(const col of ['G0N','G0C','G0M','G0Lab']){r[col+'r']=NaN;if(!isFinite(r[col])||!isFinite(phi))continue;
+    const cc=c*Math.cos(ph),num=cc+K0*r.se*Math.sin(ph),den=cc+P.pref*Math.sin(ph);if(num>0&&den>0)r[col+'r']=r[col]/Math.pow(num/den,m)}}}}
+const val=(r,p)=>r[p];
+
+// ---------- statistics
+function linfit(x,y){const n=x.length,mx=x.reduce((a,b)=>a+b)/n,my=y.reduce((a,b)=>a+b)/n;let sxy=0,sxx=0;for(let i=0;i<n;i++){sxy+=(x[i]-mx)*(y[i]-my);sxx+=(x[i]-mx)**2}const b=sxx>0?sxy/sxx:0;return[my-b*mx,b]}
+const rho=(t,d)=>Math.exp(-Math.PI*(t/d)**2);
+const excluded=(k,src,L,r)=>S.off.has(k+'|'+src)||(S.auto&&k=='phi'&&clayLike(L)&&S.hasU[L]&&(src=='spt'||(src=='cpt'&&r.phiSand)));
+// values of one key in one layer: [{g,x,y,z,v,src,bh}]
+function points(L,k){const P=[];
+ for(const r of S.rows){if(r.layer!=L)continue;
+  if(TARGETS[k]){for(const [t,col] of Object.entries(TARGETS[k].src)){if(t!='any'&&t!=r.src)continue;const src=t=='any'?r.src:t,v=r[col];
+    if(isFinite(v)&&!excluded(k,src,L,r))P.push({g:src+'|'+r.bh,bh:r.bh,x:r.x,y:r.y,z:r.z,v,src})}}
+  else if(isFinite(r[k]))P.push({g:r.src+'|'+r.bh,bh:r.bh,x:r.x,y:r.y,z:r.z,v:r[k],src:r.src})}
+ return P}
+const msd=v=>{const n=v.length,m=v.reduce((a,b)=>a+b,0)/n,sd=n>1?Math.sqrt(v.reduce((s,x)=>s+(x-m)**2,0)/(n-1)):NaN;return[m,sd]};
+function stats(L,k){
+ const P=points(L,k),n=P.length;if(n<2)return n?{L,p:k,n,mean:P[0].v,sd:NaN,cov:NaN,few:1,bySrc:{[P[0].src]:{n:1,mean:P[0].v,cov:NaN}},srcs:[P[0].src]}:null;
+ const z=P.map(q=>q.z),v=P.map(q=>q.v),zt=Math.min(...z),zb=Math.max(...z),[mean,sdRaw]=msd(v);
+ const bySrc={};for(const q of P)(bySrc[q.src]=bySrc[q.src]||[]).push(q.v);
+ for(const t in bySrc){const[m,sd]=msd(bySrc[t]);bySrc[t]={n:bySrc[t].length,mean:m,cov:sd/m}}
+ const srcs=Object.keys(bySrc);
+ if(n<8)return{L,p:k,n,mean,sd:sdRaw,cov:sdRaw/mean,a:mean,b:0,zt,zb,zmid:(zt+zb)/2,few:1,bySrc,srcs,dv:NaN,dh:NaN,acf:[],vg:[],nb:new Set(P.map(q=>q.g)).size,dz:NaN};
+ const[a,b]=linfit(z,v),res=v.map((x,i)=>x-(a+b*z[i])),sd=Math.sqrt(res.reduce((s,x)=>s+x*x,0)/(n-2));
+ // remove each test's mean offset before estimating spatial correlation
+ const off={};P.forEach((q,i)=>(off[q.src]=off[q.src]||[]).push(res[i]));for(const t in off)off[t]=off[t].reduce((x,y)=>x+y)/off[t].length;
+ const by={};P.forEach((q,i)=>(by[q.g]=by[q.g]||[]).push([q.z,res[i]-off[q.src],q.x,q.y]));
+ const lag=[],prod=[],dzs=[];let ss=0,nn=0;
+ for(const g in by){const G=by[g].sort((p,q)=>p[0]-q[0]),m=G.reduce((s,q)=>s+q[1],0)/G.length,w=G.map(q=>q[1]-m);
+  w.forEach(x=>{ss+=x*x;nn++});for(let i=1;i<G.length;i++)dzs.push(G[i][0]-G[i-1][0]);
+  for(let i=0;i<G.length;i++)for(let j=i;j<G.length;j++){lag.push(G[j][0]-G[i][0]);prod.push(w[i]*w[j])}}
+ const varW=ss/Math.max(nn,1);dzs.sort((p,q)=>p-q);const dz=dzs.length?Math.max(dzs[dzs.length>>1],0.01):1;
+ const acf=[];if(varW>0)for(let j=0;j*dz<=Math.min((zb-zt)/2,15)+1e-9;j++){let s=0,c=0;lag.forEach((l,i)=>{if(Math.abs(l-j*dz)<dz/2){s+=prod[i];c++}});if(c>=5)acf.push([j*dz,s/c/varW,c])}
+ let dv=NaN,best=1e99;for(let d=0.1;d<=40;d*=1.02){let e=0;acf.forEach(([t,r_,c])=>e+=c*(r_-rho(t,d))**2);if(e<best){best=e;dv=d}}
+ if(acf.length<3)dv=NaN;const dvEdge=isFinite(dv)&&dv<0.12;if(dvEdge)dv=NaN;
+ const B=Object.keys(by).map(g=>{const G=by[g];return{x:G[0][2],y:G[0][3],r:G.reduce((s,q)=>s+q[1],0)/G.length}});
+ let dh=NaN,vg=[],fitH=null,minSp=NaN;
+ if(B.length>=6){const pr=[];for(let i=0;i<B.length;i++)for(let j=i+1;j<B.length;j++)pr.push([Math.hypot(B[i].x-B[j].x,B[i].y-B[j].y),0.5*(B[i].r-B[j].r)**2]);
+  pr.sort((p,q)=>p[0]-q[0]);minSp=pr[0][0];const cut=pr[Math.floor(pr.length*0.6)][0],use=pr.filter(q=>q[0]<=cut),nb=Math.min(10,Math.max(4,Math.floor(use.length/6)));
+  for(let i=0;i<nb;i++){const sl=use.slice(Math.floor(i*use.length/nb),Math.floor((i+1)*use.length/nb));if(sl.length)vg.push([sl.reduce((s,q)=>s+q[0],0)/sl.length,sl.reduce((s,q)=>s+q[1],0)/sl.length,sl.length])}
+  let bE=1e99;for(let d=2;d<=2000;d*=1.03){let a11=0,a12=0,a22=0,b1=0,b2=0;vg.forEach(([h,g,c])=>{const f=1-rho(h,d);a11+=c;a12+=c*f;a22+=c*f*f;b1+=c*g;b2+=c*g*f});
+   const det=a11*a22-a12*a12;if(Math.abs(det)<1e-12)continue;let c0=(b1*a22-b2*a12)/det,c1=(a11*b2-a12*b1)/det;
+   if(c0<0){c0=0;c1=b2/a22}if(c1<=0)continue;let e=0;vg.forEach(([h,g,c])=>e+=c*(g-c0-c1*(1-rho(h,d)))**2);if(e<bE){bE=e;dh=d;fitH=[c0,c1]}}}
+ const dhEdge=isFinite(dh)&&dh>1800;if(dhEdge){dh=NaN;fitH=null}
+ return{L,p:k,n,mean,sd,cov:sd/mean,a,b,zt,zb,zmid:(zt+zb)/2,bySrc,srcs,dv,dvEdge,dz,acf,dh,dhEdge,vg,fitH,minSp,nb:B.length}}
+const KEYS=()=>[...Object.keys(TARGETS),...Object.keys(PARAMS)];
+function computeAll(){derive();S.stats={};
+ for(const L of S.layers)for(const k of KEYS()){if(k=='G0ref')continue;const s=stats(L,k);if(s){design(s,k);(S.stats[L]=S.stats[L]||{})[k]=s}}
+ normG0(); // needs each layer's mean c′ and φ′
+ for(const L of S.layers){const s=stats(L,'G0ref');if(s){design(s,'G0ref');(S.stats[L]=S.stats[L]||{}).G0ref=s}}
+ S.xc=crossCorr()}
+
+// ---------- cross-correlation and Cholesky check
+const XK=['c','phi','gamma','G0'],XL={c:'c′',phi:'φ′',gamma:'γ',G0:'G0'};
+function pear(P){const n=P.length;if(n<3)return{n,r:NaN};const mx=P.reduce((s,p)=>s+p[0],0)/n,my=P.reduce((s,p)=>s+p[1],0)/n;let sxy=0,sxx=0,syy=0;
+ for(const[x,y]of P){sxy+=(x-mx)*(y-my);sxx+=(x-mx)**2;syy+=(y-my)**2}return{n,r:sxx>0&&syy>0?sxy/Math.sqrt(sxx*syy):NaN}}
+// lab pairs [z, a, b]: remove the lab values' own depth trend (8 or more), not the pooled trend of all tests
+function ownTrend(T){if(T.length<8)return T.map(t=>[t[1],t[2]]);const z=T.map(t=>t[0]),[a1,b1]=linfit(z,T.map(t=>t[1])),[a2,b2]=linfit(z,T.map(t=>t[2]));
+ return T.map(t=>[t[1]-a1-b1*t[0],t[2]-a2-b2*t[0]])}
+function chol(A){const n=A.length,L=A.map(()=>Array(n).fill(0));let minP=Infinity;
+ for(let i=0;i<n;i++)for(let j=0;j<=i;j++){let s=A[i][j];for(let k=0;k<j;k++)s-=L[i][k]*L[j][k];
+  if(i==j){if(!(s>1e-10))return null;L[i][i]=Math.sqrt(s);minP=Math.min(minP,L[i][i])}else L[i][j]=s/L[j][j]}
+ return{L,minP}}
+const litRho=(a,b)=>(a+b=='cphi'||a+b=='phic')?{v:-0.5,src:'literature: c′–φ′ negatively correlated (Lumb 1970; Cherubini 2000); −0.5 assumed'}:{v:0,src:'no published default: taken as independent'};
+function crossCorr(){const out={};
+ for(const L of S.layers){const st=S.stats[L]||{},ks=XK.filter(k=>st[k]&&isFinite(st[k].sd)&&st[k].sd>0);
+  const R=S.rows.filter(r=>r.layer==L);
+  const valOf=(r,k)=>{const col=TARGETS[k].src[r.src];if(!col)return NaN;const v=r[col];return isFinite(v)&&!excluded(k,r.src,L,r)?v:NaN};
+  // standardised residual: remove the layer depth trend and the test's own mean offset
+  const res=(k,src,z,v)=>{const s=st[k],t=s.few?s.mean:s.a+s.b*z,o=s.bySrc[src]?s.bySrc[src].mean-s.mean:0;return(v-t-o)/s.sd};
+  const pairs=[];
+  for(let i=0;i<ks.length;i++)for(let j=i+1;j<ks.length;j++){const a=ks[i],b=ks[j],F=[],I=[],Lb=[];
+   for(const r of R){const va=valOf(r,a);if(!isFinite(va))continue;const ra=res(a,r.src,r.z,va),vb=valOf(r,b);
+    if(isFinite(vb)){const pr=[ra,res(b,r.src,r.z,vb)];if(r.src=='lab'){I.push(pr);Lb.push([r.z,va,vb])}else F.push(pr)}
+    let best=null,bd=1e9;for(const q of R){if(q.src==r.src)continue;const vq=valOf(q,b);if(!isFinite(vq))continue;
+     const dz=Math.abs(q.z-r.z),dh=Math.hypot(q.x-r.x,q.y-r.y);if(dz>0.75||dh>15)continue;const d=dz+dh/20;if(d<bd){bd=d;best=[q,vq]}}
+    if(best)I.push([ra,res(b,best[0].src,best[0].z,best[1])])}
+   const pF=pear(F),pI=pear(I),pL=pear(ownTrend(Lb)),key=L+'|'+a+'|'+b;
+   // c′–φ′: c′ from SPT/CPT is only a multiple of su, so mixing it in hides the real correlation; use lab samples only
+   const cphi=a=='c'&&b=='phi',D=cphi?pL:pI;
+   const rec=D.n>=10&&isFinite(D.r)?{v:Math.max(-0.9,Math.min(0.9,D.r)),src:cphi?`data: ${D.n} lab samples`:`data: ${D.n} independent pairs`}:litRho(a,b);
+   const ed=S.xcEdit[key];pairs.push({a,b,key,F:pF,I:pI,Lb:pL,rec,use:isFinite(ed)?ed:rec.v,edited:isFinite(ed)})}
+  const n=ks.length,M=ks.map((_,i)=>ks.map((_,j)=>i==j?1:0));
+  for(const p of pairs){const i=ks.indexOf(p.a),j=ks.indexOf(p.b);M[i][j]=M[j][i]=p.use}
+  const c=n>1?chol(M):null;let adj=NaN;
+  if(n>1&&!c)for(let f=0.99;f>0;f-=0.01){if(chol(M.map((row,i)=>row.map((v,j)=>i==j?1:v*f)))){adj=f;break}}
+  out[L]={ks,pairs,M,ok:!!c,minP:c?c.minP:NaN,adj}}
+ return out}
+
+// ---------- output model
+const f=(x,d=2)=>isFinite(x)?(+x).toFixed(d):'–';
+const fm=x=>isFinite(x)?(Math.abs(x)>=100?x.toFixed(0):Math.abs(x)>=10?x.toFixed(1):x.toFixed(2)):'–';
+const LIT_DV=2,LIT_DH=40; // Phoon & Kulhawy (1999a), lower ends of 2–6 m and 40–60 m
+function deltas(s){
+ if(!s)return{dv:'–',dh:'–',dvT:'',dhT:'',dvN:NaN,dhN:NaN};
+ const o={};
+ if(isFinite(s.dv)){const b=isFinite(s.dz)&&s.dv<s.dz;o.dvN=b?s.dz:s.dv;o.dv=(b?'≤ ':'')+f(o.dvN,1);o.dvT=b?'upper bound':'fitted'}
+ else{o.dvN=LIT_DV;o.dv=f(LIT_DV,1);o.dvT='literature'}
+ if(isFinite(s.dh)){const b=isFinite(s.minSp)&&s.dh<s.minSp;o.dhN=b?s.minSp:s.dh;o.dh=(b?'≤ ':'')+f(o.dhN,0);o.dhT=b?'upper bound':'fitted'}
+ else{o.dhN=LIT_DH;o.dh=f(LIT_DH,0);o.dhT='literature'}
+ return o}
+function notes(L,k,s){const n=[],P=S.set||getSet();
+ if(k=='phi'&&clayLike(L)&&!S.hasU[L]&&s&&!s.srcs.includes('lab'))n.push('φ′ comes from sand correlations in a clay layer; add CPTu with u2 for the clay (NTH) method, or lab tests.');
+ if(k=='c'&&clayLike(L)&&s&&s.srcs.some(t=>t!='lab'))n.push(`c′ = ${P.csu}·su from SPT/CPT is a rule of thumb: these tests cannot measure drained cohesion.`+(s.srcs.includes('lab')?'':' Add lab tests for a measured c′.'));
+ if(s&&s.srcs.length>1&&k!='G0ref'){const m=s.srcs.map(t=>s.bySrc[t].mean),sp=(Math.max(...m)-Math.min(...m))/s.mean;
+  if(sp>0.25)n.push(`${TARGETS[k].l}: the tests differ by ${Math.round(sp*100)} % in mean (${s.srcs.map(t=>SRCL[t]+' '+fm(s.bySrc[t].mean)).join(', ')}).`)}
+ return n}
+const median=v=>{v=[...v].sort((a,b)=>a-b);const m=v.length>>1;return v.length%2?v[m]:(v[m-1]+v[m])/2};
+const missingText=(k,L)=>k=='c'&&!clayLike(L)?'Cohesionless layer: c′ taken as zero':k=='c'&&S.set&&S.set.csu==0?'c′/su = 0 (normally consolidated): c′ taken as zero':k=='phi'?'Needs SPT, CPT or lab tests':k=='gamma'?'Needs CPT with fs, MASW, SPT or lab tests':k=='c'?'Needs SPT, CPT or lab tests':k=='G0ref'?'Needs G0 and φ′ in this layer':'Needs MASW, CPT with fs, SPT or lab tests';
+function model(){
+ return S.layers.map(L=>{const zs=S.rows.filter(r=>r.layer==L).map(r=>r.z),top=Math.min(...zs),bot=Math.max(...zs),P={},N=[];
+  for(const k in TARGETS){const s=(S.stats[L]||{})[k],v=s?points(L,k).map(q=>q.v):[];P[k]={s,d:deltas(s),zero:!s&&k=='c'&&(!clayLike(L)||(S.set&&S.set.csu==0)),min:v.length?Math.min(...v):NaN,max:v.length?Math.max(...v):NaN};N.push(...notes(L,k,s))}
+  const ck=(S.chk||{})[L],SP=S.set||getSet();
+  if(ck){const t=[],pl=(n,w)=>n+' '+w+(n>1?'s':'');
+   if(ck.Ncap)t.push(`${pl(ck.Ncap,'SPT N-value')} above ${SP.nmax} capped at ${SP.nmax} (refusal)`);
+   if(ck.phiLo+ck.phiHi)t.push(`${pl(ck.phiLo+ck.phiHi,'empirical φ′ value')} clamped to 15–50° (${ck.phiLo} below, ${ck.phiHi} above)`);
+   if(ck.gRej)t.push(`${pl(ck.gRej,'empirical γ value')} outside 12–24 kN/m³ rejected`);
+   if(ck.qnSkip)t.push(`${pl(ck.qnSkip,'CPT reading')} with qn ≤ 0 skipped`);
+   if(t.length)N.push('Data checks: '+t.join('; ')+'.')}
+  if(P.G0ref.s&&clayLike(L))N.push('G0,ref uses Jaky K0 = 1 − sin φ′ (normally consolidated). In overconsolidated clay K0 is higher, so G0,ref is overestimated.');
+  const rec=key=>{const v=Object.entries(P).filter(([k,p])=>k!='G0ref'&&p.s&&p.d[key+'T']=='fitted').map(([k,p])=>p.d[key+'N']);return v.length?{v:median(v),src:`median of ${v.length} fitted value${v.length>1?'s':''}`}:{v:key=='dv'?LIT_DV:LIT_DH,src:'literature'}};
+  const rv=rec('dv'),rh=rec('dh'),fit=Object.entries(P).filter(([k,p])=>k!='G0ref'&&p.s&&p.d.dhT=='fitted').map(([k,p])=>p),v=fit.map(p=>p.d.dhN);
+  const rng=`Run the RFEM for a range of δh (at least ${f(rh.v/2,0)}, ${f(rh.v,0)} and ${f(rh.v*2,0)} m), not one value.`;
+  const dhNote=!v.length?`δh = ${f(rh.v,0)} m is a literature value, not measured at this site. ${rng}`
+   :`δh = ${f(rh.v,0)} m is uncertain: it comes from at most ${Math.max(...fit.map(p=>p.s.nb))} test profiles (several can share one borehole position) and can be off by a factor of 2 or more.`+(v.length>1&&Math.max(...v)>2*Math.min(...v)?` The parameters disagree (${f(Math.min(...v),0)} to ${f(Math.max(...v),0)} m).`:'')+` ${rng}`;
+  N.push(dhNote);
+  return{L,top,bot,P,N,rv,rh,dhNote}})}
+
+// ---------- table builders (shared by the page and the exported report)
+const TH=c=>`<thead><tr>${c.map(x=>`<th${x[1]?' class="n"':''}>${x[0]}</th>`).join('')}</tr></thead>`;
+function tParams(m){return `<table class="stack">${TH([['Parameter'],['Mean',1],['Unit'],['SD',1],['Range',1],['Trend per m',1],['n',1],['Mean from each test']])}<tbody>${Object.entries(TARGETS).map(([k,T])=>{const p=m.P[k],s=p.s;
+  if(!s)return `<tr><td><b>${T.l}</b> <span class="small">${T.name}</span></td><td class="n big">${p.zero?'0':'–'}</td><td>${T.u}</td><td class="n">–</td><td class="n">–</td><td class="n">–</td><td class="n">–</td><td class="small">${missingText(k,m.L)}</td></tr>`;
+  return `<tr><td><b>${T.l}</b> <span class="small">${T.name}</span></td><td class="n big">${fm(s.mean)}</td><td>${T.u}</td><td class="n">${fm(s.sd)}</td><td class="n">${fm(p.min)}–${fm(p.max)}</td><td class="n">${s.few?'–':(s.b>=0?'+':'')+fm(s.b)}</td><td class="n">${s.n}</td><td class="small">${s.srcs.map(t=>`${SRCL[t]}: ${fm(s.bySrc[t].mean)} (n ${s.bySrc[t].n})`).join(' · ')}</td></tr>`}).join('')}</tbody></table>`}
+function tCov(m){const b=$('selLit').value;return `<table class="stack">${TH([['Parameter'],['Calculated, all tests',1],['Calculated per test',1],['Published',1],['Design COV',1],['Basis'],['Published source']])}<tbody>${Object.entries(TARGETS).map(([k,T])=>{const s=m.P[k].s;
+  if(!s)return `<tr><td><b>${T.l}</b></td><td class="n">–</td><td class="n">–</td><td class="n">–</td><td class="n cov">–</td><td class="small">${missingText(k,m.L)}</td><td></td></tr>`;
+  const per=s.srcs.map(t=>`${SRCL[t]} ${f(s.bySrc[t].cov,2)}`).join(' · '),ref=s.paper?esc(s.paper.ref)+(s.paper.assumed?' <span class="flag">assumed</span>':''):'–';
+  return `<tr><td><b>${T.l}</b> <span class="small">${T.name}</span></td><td class="n">${f(s.covCalc,2)}</td><td class="n small">${per}</td><td class="n">${f(s.covPaper,2)}</td><td class="n cov">${f(s.covDesign,2)}</td><td class="small">${esc(s.basis)}</td><td class="small">${ref}</td></tr>`}).join('')}</tbody></table>`}
+function tScales(m){return `<table class="stack">${TH([['Parameter'],['δv (m)',1],['δv source'],['δh (m)',1],['δh source'],['Test interval (m)',1],['Closest spacing (m)',1],['Locations',1]])}<tbody>${Object.entries(TARGETS).map(([k,T])=>{const p=m.P[k],s=p.s,d=p.d;
+  if(!s)return `<tr><td><b>${T.l}</b></td><td class="n">–</td><td></td><td class="n">–</td><td></td><td class="n">–</td><td class="n">–</td><td class="n">–</td></tr>`;
+  return `<tr><td><b>${T.l}</b> <span class="small">${T.name}</span></td><td class="n big">${d.dv}</td><td class="small">${d.dvT}</td><td class="n big">${d.dh}</td><td class="small">${d.dhT}</td><td class="n">${f(s.dz,1)}</td><td class="n">${f(s.minSp,0)}</td><td class="n">${s.nb??'–'}</td></tr>`}).join('')}
+  <tr class="rec"><td><b>Layer value for RFEM</b></td><td class="n big">${f(m.rv.v,1)}</td><td class="small">${m.rv.src}</td><td class="n big">${f(m.rh.v,0)}</td><td class="small">${m.rh.src}</td><td></td><td></td><td></td></tr></tbody></table>`}
+function tXcorr(m,stat){const X=(S.xc||{})[m.L];
+ if(!X||X.ks.length<2)return '<p class="small" style="margin:6px 0">Fewer than two random parameters with data in this layer (c′ is not random where it is taken as zero), so no cross-correlation matrix is needed.</p>';
+ const rn=o=>isFinite(o.r)?`${o.r>=0?'+':''}${f(o.r,2)} <span class="small">(n ${o.n})</span>`:`– <span class="small">(n ${o.n})</span>`,sg=v=>(v>=0?'+':'')+f(v,2);
+ const rows=X.pairs.map(p=>{const use=stat?sg(p.use):`<input type="number" class="xin" data-k="${esc(p.key)}" value="${+p.use.toFixed(2)}" step="0.05" min="-1" max="1" style="width:92px;min-height:36px;padding:5px 8px" aria-label="ρ ${XL[p.a]}–${XL[p.b]} in ${esc(m.L)}">`;
+  return `<tr><td><b>${XL[p.a]} – ${XL[p.b]}</b></td><td class="n">${rn(p.F)}</td><td class="n">${rn(p.I)}</td><td class="n">${rn(p.Lb)}</td><td class="n">${sg(p.rec.v)}</td><td class="small">${esc(p.rec.src)}${p.edited?' <span class="flag">edited</span>':''}</td><td class="n big">${use}</td></tr>`}).join('');
+ const mat=`<table class="mat"><thead><tr><th></th>${X.ks.map(k=>`<th>${XL[k]}</th>`).join('')}</tr></thead><tbody>${X.M.map((row,i)=>`<tr><th>${XL[X.ks[i]]}</th>${row.map((v,j)=>`<td${i==j?' class="d"':''}>${i==j?'1':sg(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+ const ch=X.ok?`<p class="xchk ok">✓ Positive definite: the Cholesky factorisation succeeds (smallest pivot ${f(X.minP,2)}), so this matrix can generate correlated random fields.</p>`
+  :`<p class="xchk bad">✗ Not positive definite: the Cholesky factorisation fails, so correlated random fields cannot be generated with this matrix.${isFinite(X.adj)?` Scaling every off-diagonal term by ${f(X.adj,2)} would make it valid.`:''}</p>`;
+ return `<div class="scroll"><table class="stack">${TH([['Pair'],['Same test r (formula-induced)',1],['Independent r',1],['Lab samples only r',1],['Recommended ρ',1],['Basis'],['ρ used in RFEM',1]])}<tbody>${rows}</tbody></table></div><h4>Correlation matrix for the RFEM model</h4><div class="scroll">${mat}</div>${ch}`}
+function renderXcorr(){const M=S.model||[];$('outXcorr').innerHTML=M.length?M.map(m=>`<div class="lyr">${lyrHead(m)}${tXcorr(m)}</div>`).join(''):'<div class="lyr"><p class="empty" style="margin:0">Choose your field data files above and press <b>Submit and calculate</b>.</p></div>'}
+const lyrHead=m=>`<h3>${esc(m.L)} <span>${f(m.top,1)}–${f(m.bot,1)} m depth</span></h3>`;
+const noteList=m=>m.N.length?`<ul>${m.N.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'';
+function renderOutput(){
+ const M=model();S.model=M;
+ const empty='<div class="lyr"><p class="empty" style="margin:0">Choose your field data files above and press <b>Submit and calculate</b> to get c′, φ′, γ and G0.</p></div>';
+ $('outParams').innerHTML=M.length?M.map(m=>`<div class="lyr">${lyrHead(m)}<div class="scroll">${tParams(m)}</div>${noteList(m)}</div>`).join(''):empty;
+ $('outCov').innerHTML=M.length?M.map(m=>`<div class="lyr">${lyrHead(m)}<div class="scroll">${tCov(m)}</div></div>`).join(''):empty;
+ $('outScales').innerHTML=M.length?M.map(m=>`<div class="lyr">${lyrHead(m)}<div class="scroll">${tScales(m)}</div><ul><li>${esc(m.dhNote)}</li></ul></div>`).join(''):empty;
+ renderXcorr();renderLit()}
+function renderLit(){
+ const b=$('selLit').value;
+ let h='<thead><tr><th>Parameter</th><th>Test</th><th class="n">Typical</th><th class="n">Low</th><th class="n">High</th><th>Reference</th></tr></thead><tbody>';
+ LIT.forEach((r,i)=>{const inp=f_=>`<input type="number" step="0.01" min="0" max="2" data-i="${i}" data-f="${f_}" value="${r.v[f_]}" style="width:86px;min-height:38px;padding:6px 8px${b==f_?';border:2px solid var(--acc)':''}" aria-label="${TARGETS[r.k].l} ${r.t} ${f_}">`;
+  h+=`<tr><td><b>${TARGETS[r.k].l}</b> ${TARGETS[r.k].name}</td><td>${SRCL[r.t]}</td><td class="n">${inp('t')}</td><td class="n">${inp('lo')}</td><td class="n">${inp('hi')}</td><td class="small">${esc(r.ref)}${r.assumed?' <span class="flag">assumed</span>':''}</td></tr>`});
+ $('tblLit').innerHTML=h+'</tbody>'}
+function renderAll(){renderOutput()}
+
+// ---------- export
+const REFS=['Benz, T. (2007). Small-strain stiffness of soils and its numerical consequences. PhD thesis, Institut für Geotechnik, Universität Stuttgart.',
+ 'Bureau of Indian Standards (1981). IS 2131: Method for standard penetration test for soils. New Delhi.',
+ 'Cherubini, C. (2000). Reliability evaluation of shallow foundation bearing capacity on c′, φ′ soils. Can. Geotech. J., 37(1), 264–269.',
+ 'Duncan, J.M. (2000). Factors of safety and reliability in geotechnical engineering. J. Geotech. Geoenviron. Eng., 126(4), 307–316.',
+ 'Hatanaka, M., Uchida, A. (1996). Empirical correlation between penetration resistance and internal friction angle of sandy soils. Soils and Foundations, 36(4), 1–9.',
+ 'Imai, T. (1977). P- and S-wave velocities of the ground in Japan. Proc. 9th ICSMFE, Tokyo, 2, 257–260.',
+ 'Jaky, J. (1944). The coefficient of earth pressure at rest. J. Soc. Hungarian Architects and Engineers, 78(22), 355–358.',
+ 'Kulhawy, F.H., Mayne, P.W. (1990). Manual on estimating soil properties for foundation design. EPRI EL-6800, Electric Power Research Institute, Palo Alto.',
+ 'Liao, S.S.C., Whitman, R.V. (1986). Overburden correction factors for SPT in sand. J. Geotech. Eng., 112(3), 373–377.',
+ 'Lumb, P. (1970). Safety factors and the probability distribution of soil strength. Can. Geotech. J., 7(3), 225–242.',
+ 'Lunne, T., Robertson, P.K., Powell, J.J.M. (1997). Cone penetration testing in geotechnical practice. Blackie Academic & Professional, London.',
+ 'Mayne, P.W. (2001). Stress-strain-strength-flow parameters from enhanced in-situ tests. Proc. Int. Conf. on In-Situ Measurement of Soil Properties, Bali, 27–48.',
+ 'Mayne, P.W. (2007). Cone penetration testing. NCHRP Synthesis 368, Transportation Research Board, Washington, DC.',
+ 'National Center for Seismology (2025). Seismic microzonation of Chennai. Ministry of Earth Sciences, Government of India.',
+ 'Phoon, K.K., Kulhawy, F.H. (1999a). Characterization of geotechnical variability. Can. Geotech. J., 36(4), 612–624.',
+ 'Phoon, K.K., Kulhawy, F.H. (1999b). Evaluation of geotechnical property variability. Can. Geotech. J., 36(4), 625–639.',
+ 'Robertson, P.K. (2009). Interpretation of cone penetration tests: a unified approach. Can. Geotech. J., 46(11), 1337–1355.',
+ 'Robertson, P.K., Cabal, K.L. (2010). Estimating soil unit weight from CPT. Proc. 2nd Int. Symp. on Cone Penetration Testing, Huntington Beach, CA.',
+ 'Sorensen, K.K., Okkels, N. (2013). Correlation between drained shear strength and plasticity index of undisturbed overconsolidated clays. Proc. 18th ICSMGE, Paris, 423–428.',
+ 'Stuyts, B., Weijtjens, W., Sastre Jurado, C., Devriendt, C., Kheffache, A. (2024). A critical review of cone penetration test-based correlations for estimating small-strain shear modulus in North Sea soils. Geotechnics, 4(2), 604–635.',
+ 'Skempton, A.W. (1986). Standard penetration test procedures and the effects in sands of overburden pressure, relative density, particle size, ageing and overconsolidation. Géotechnique, 36(3), 425–447.',
+ 'Uma Maheswari, R., Boominathan, A., Dodagoudar, G.R. (2010). Use of surface waves in statistical correlations of shear wave velocity and penetration resistance of Chennai soils. Geotech. Geol. Eng., 28, 119–137.',
+ 'Youd, T.L., Idriss, I.M., et al. (2001). Liquefaction resistance of soils: summary report from the 1996 NCEER and 1998 NCEER/NSF workshops. J. Geotech. Geoenviron. Eng., 127(10), 817–833.'];
+function settingsText(){const P=S.set||getSet();return [['Vs from SPT-N (field N)',$('selVs').selectedOptions[0].text],['φ′ from SPT',$('selPhiN').selectedOptions[0].text],['su = f1·N60, f1 (kPa)',P.f1],['SPT hammer energy ratio ER (%)',P.er],['SPT refusal cap Nmax',P.nmax],['CPT cone factor Nkt',P.nkt],['CPT cone area ratio a',P.a],['Water table depth (m), where no gwt_m',P.gwt],['Clay c′/su ratio',P.csu],['HS-Small pref (kPa)',P.pref],['HS-Small m, sand',P.ms],['HS-Small m, clay',P.mc],['Published COV used',$('selLit').selectedOptions[0].text]]}
+function filesList(){return S.ds.filter(d=>d.rows).map(d=>({name:d.name,ftype:FTYPES[d.ftype].l,dtype:DTYPES[d.dtype].l,n:d.rows.length,loc:new Set(d.rows.map(r=>r.bh)).size,demo:!!d.demo}))}
+function reportHtml(){
+ const M=S.model||model(),date=new Date().toLocaleString(),F=filesList();
+ const css=`body{font:15px/1.5 system-ui,Segoe UI,Arial,sans-serif;color:#141414;max-width:1100px;margin:32px auto;padding:0 20px}h1{font-size:28px;margin:0 0 4px}h2{font-size:21px;margin:28px 0 6px;border-bottom:2px solid #141414;padding-bottom:4px}h3{font-size:17px;margin:16px 0 4px}h3 span{font-weight:400;color:#5c5852;font-size:14px}table{border-collapse:collapse;width:100%;font-size:13.5px;margin:4px 0 8px}th,td{border-bottom:1px solid #d4cfc7;padding:5px 7px;text-align:left;vertical-align:top}th{border-bottom:2px solid #141414;font-weight:600;color:#5c5852}.n{text-align:right;white-space:nowrap}.big{font-weight:700}.cov{font-weight:700;color:#c8371e}.small{font-size:12px;color:#5c5852}.flag{color:#c8371e}ul{color:#c8371e;font-size:13px}tr.rec td{background:#f3f1ed}.meta td{border:0;padding:2px 8px 2px 0}@media print{h2{break-after:avoid}.lyr{break-inside:avoid}}`;
+ const sec=(t,fn)=>`<h2>${t}</h2>`+M.map(m=>`<div class="lyr">${lyrHead(m)}${fn(m)}</div>`).join('');
+ return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Soil parameters for PLAXIS RFEM</title><style>${css}</style></head><body>
+<h1>Soil parameters for PLAXIS RFEM</h1><p class="small">Generated ${esc(date)} by the site statistics dashboard. Reliability analysis of micropile-supported deep excavation in spatially varying soil.</p>
+<h2>1. Input data</h2><table>${TH([['File'],['Format'],['Field data type'],['Records',1],['Locations',1]])}<tbody>${F.map(x=>`<tr><td>${esc(x.name)}${x.demo?' (synthetic demo)':''}</td><td>${esc(x.ftype)}</td><td>${esc(x.dtype)}</td><td class="n">${x.n}</td><td class="n">${x.loc}</td></tr>`).join('')}</tbody></table>
+<table class="meta"><tbody>${settingsText().map(r=>`<tr><td class="small">${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</tbody></table>
+<h2>2. Summary for the RFEM model</h2><table>${TH([['Layer'],['Depth (m)'],['c′ (kPa)',1],['COV',1],['φ′ (°)',1],['COV',1],['γ (kN/m³)',1],['COV',1],['G0 (MPa)',1],['COV',1],['G0,ref (MPa)',1],['COV',1],['δv (m)',1],['δh (m)',1]])}<tbody>${M.map(m=>`<tr><td><b>${esc(m.L)}</b></td><td>${f(m.top,1)}–${f(m.bot,1)}</td>${Object.keys(TARGETS).map(k=>{const p=m.P[k],s=p.s;return `<td class="n big">${s?fm(s.mean):p.zero?'0':'–'}</td><td class="n cov">${s?f(s.covDesign,2):'–'}</td>`}).join('')}<td class="n big">${f(m.rv.v,1)}</td><td class="n big">${f(m.rh.v,0)}</td></tr>`).join('')}</tbody></table>
+<p class="small">G0,ref at pref = ${esc(String((S.set||getSet()).pref))} kPa for PLAXIS HS-Small. Layer δv and δh: median of the values fitted for c′, φ′, γ and G0, or the literature value where none could be fitted.</p>
+${sec('3. Soil parameter values',m=>tParams(m)+noteList(m))}
+${sec('4. Coefficient of variation',tCov)}
+<p class="small">Design COV: published value when one test type gives the parameter; the larger of calculated and published when two or more do.</p>
+${sec('5. Scales of fluctuation',tScales)}
+${sec('6. Cross-correlation',m=>tXcorr(m,1))}
+<h2>7. Methods</h2><div class="small" style="font-size:13.5px;color:#141414">${$('methods').innerHTML}</div>
+<h2>8. References</h2><ol class="small" style="color:#141414;font-size:13px">${REFS.map(r=>`<li>${esc(r)}</li>`).join('')}</ol>
+<\/body><\/html>`}
+function summaryRows(){const R=[['Layer','Top (m)','Bottom (m)','Parameter','Unit','Mean','Design COV','COV basis','δv (m)','δv source','δh (m)','δh source']];
+ for(const m of S.model||[])for(const [k,T] of Object.entries(TARGETS)){const p=m.P[k],s=p.s;R.push([m.L,+f(m.top,1),+f(m.bot,1),T.l,T.u,s?+fm(s.mean):p.zero?0:'',s?+f(s.covDesign,3):'',s?s.basis:missingText(k,m.L),s?+f(p.d.dvN,2):'',s?p.d.dvT:'',s?+f(p.d.dhN,1):'',s?p.d.dhT:''])}
+ return R}
+function workbook(){
+ const wb=XLSX.utils.book_new(),M=S.model||[],add=(n,aoa)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(aoa),n);
+ add('Summary for RFEM',[['Layer','Top (m)','Bottom (m)',"c' (kPa)","COV c'","phi' (deg)","COV phi'",'gamma (kN/m3)','COV gamma','G0 (MPa)','COV G0','G0ref (MPa)','COV G0ref','delta_v (m)','delta_h (m)'],
+  ...M.map(m=>[m.L,+f(m.top,1),+f(m.bot,1),...Object.keys(TARGETS).flatMap(k=>{const p=m.P[k],s=p.s;return[s?+fm(s.mean):p.zero?0:'',s?+f(s.covDesign,3):'']}),+f(m.rv.v,2),+f(m.rh.v,1)])]);
+ add('Parameters',[['Layer','Parameter','Unit','Mean','SD','Min','Max','Trend per m','n','Tests'],...M.flatMap(m=>Object.entries(TARGETS).map(([k,T])=>{const p=m.P[k],s=p.s;return s?[m.L,T.l,T.u,+fm(s.mean),+fm(s.sd),+fm(p.min),+fm(p.max),s.few?'':+fm(s.b),s.n,s.srcs.map(t=>SRCL[t]+' '+s.bySrc[t].n).join(', ')]:[m.L,T.l,T.u,p.zero?0:'','','','','','',missingText(k,m.L)]}))]);
+ add('COV',[['Layer','Parameter','COV calculated','COV published','Design COV','Basis','Published source'],...M.flatMap(m=>Object.entries(TARGETS).map(([k,T])=>{const s=m.P[k].s;return s?[m.L,T.l,+f(s.covCalc,3)||'',+f(s.covPaper,3)||'',+f(s.covDesign,3),s.basis,s.paper?s.paper.ref:'']:[m.L,T.l,'','','',missingText(k,m.L),'']}))]);
+ add('Scales of fluctuation',[['Layer','Parameter','delta_v (m)','delta_v source','delta_h (m)','delta_h source','Test interval (m)','Closest spacing (m)','Locations'],...M.flatMap(m=>[...Object.entries(TARGETS).map(([k,T])=>{const p=m.P[k],s=p.s;return s?[m.L,T.l,+f(p.d.dvN,2),p.d.dvT,+f(p.d.dhN,1),p.d.dhT,+f(s.dz,2)||'',+f(s.minSp,1)||'',s.nb??'']:[m.L,T.l,'','','','','','','']}),[m.L,'Layer value for RFEM',+f(m.rv.v,2),m.rv.src,+f(m.rh.v,1),m.rh.src,'','','']])]);
+ add('Cross-correlation',[['Layer','Pair','Same-test r (formula-induced)','n','Independent r','n','Lab-only r','n','Recommended rho','Basis','rho used in RFEM'],...M.flatMap(m=>{const X=(S.xc||{})[m.L];
+  if(!X||X.ks.length<2)return[[m.L,'Fewer than two random parameters: no matrix needed']];
+  return[...X.pairs.map(p=>[m.L,XL[p.a]+' - '+XL[p.b],isFinite(p.F.r)?+f(p.F.r,3):'',p.F.n,isFinite(p.I.r)?+f(p.I.r,3):'',p.I.n,isFinite(p.Lb.r)?+f(p.Lb.r,3):'',p.Lb.n,+f(p.rec.v,3),p.rec.src,+f(p.use,3)]),
+   [m.L,'Cholesky check',X.ok?'positive definite':'NOT positive definite'+(isFinite(X.adj)?` (scale off-diagonals by ${f(X.adj,2)})`:'')],[]]})]);
+ add('Inputs',[['File','Format','Field data type','Records','Locations'],...filesList().map(x=>[x.name+(x.demo?' (demo)':''),x.ftype,x.dtype,x.n,x.loc]),[],['Setting','Value'],...settingsText()]);
+ add('Published COV',[['Parameter','Test','Typical','Low','High','Reference','Assumed'],...LIT.map(r=>[TARGETS[r.k].l,SRCL[r.t],r.v.t,r.v.lo,r.v.hi,r.ref,r.assumed?'yes':''])]);
+ add('Warnings',[['Layer','Warning'],...M.flatMap(m=>m.N.map(n=>[m.L,n]))]);
+ return XLSX.write(wb,{type:'array',bookType:'xlsx'})}
+let DL;
+async function saveFile(name,data){
+ const msg=$('copyMsg');
+ if(!DL&&window.claude&&window.claude.use)DL=await window.claude.use('downloads');
+ if(!DL){// running on its own (VS Code Live Server or a plain browser): normal browser download
+  const type=name.endsWith('.html')?'text/html':name.endsWith('.csv')?'text/csv':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  const url=URL.createObjectURL(new Blob([data],{type})),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
+  msg.textContent=name+' downloaded.';return}
+ try{await DL.save({filename:name,data});msg.textContent=name+' saved.'}
+ catch(e){msg.textContent=e&&e.code=='declined'?'Download cancelled.':e&&e.code=='rate_limited'?'Another download is waiting for confirmation; try again in a moment.':'The file could not be saved here ('+(e&&e.code||'error')+'). Use Copy values instead.'}}
+const stamp=()=>new Date().toISOString().slice(0,10);
+
+// ---------- tabs
+let cur='parameters';const views=['parameters','cov','scales','xcorr','export'];
+function route(){const h=location.hash.slice(1);cur=views.includes(h)?h:'parameters';
+ views.forEach(v=>$('v-'+v).classList.toggle('on',v==cur));
+ document.querySelectorAll('nav.tabs a').forEach(a=>{if(a.getAttribute('href')=='#'+cur)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
+addEventListener('hashchange',route);
+
+// ---------- events
+// correlation settings are inputs: they wait for Submit. The published-COV choice in the COV tab updates the results straight away.
+['selVs','selPhiN','inF1','inNkt','inGwt','inER','inNmax','inArea','inCsu','inPref','inMs','inMc'].forEach(id=>$(id).onchange=markPending);
+$('outXcorr').addEventListener('change',e=>{const t=e.target;if(!t.classList.contains('xin'))return;const v=parseFloat(t.value);
+ if(isFinite(v)&&v>=-1&&v<=1)S.xcEdit[t.dataset.k]=v;else delete S.xcEdit[t.dataset.k];S.xc=crossCorr();renderXcorr()});
+$('btnXcReset').onclick=()=>{S.xcEdit={};S.xc=crossCorr();renderXcorr()};
+$('selLit').onchange=()=>{computeAll();renderAll()};
+$('btnSubmit').onclick=submit;
+$('tblLit').onchange=e=>{const t=e.target;if(t.dataset.i!==undefined){const v=parseFloat(t.value);if(isFinite(v)&&v>=0){LIT[+t.dataset.i].v[t.dataset.f]=v;computeAll();renderAll()}}};
+$('btnLitReset').onclick=()=>{LIT=LIT0.map(r=>({k:r[0],t:r[1],v:{t:r[2],lo:r[3],hi:r[4]},ref:r[5],assumed:r[6]}));computeAll();renderAll()};
+$('btnRepHtml').onclick=()=>saveFile(`soil_parameters_report_${stamp()}.html`,reportHtml());
+$('btnRepXlsx').onclick=()=>{if(!window.XLSX){$('copyMsg').textContent='The Excel writer could not load; use the report or CSV.';return}saveFile(`soil_parameters_${stamp()}.xlsx`,workbook())};
+$('btnRepCsv').onclick=()=>saveFile(`soil_parameters_${stamp()}.csv`,summaryRows().map(r=>r.map(x=>/[",\n]/.test(String(x))?'"'+String(x).replace(/"/g,'""')+'"':x).join(',')).join('\n'));
+$('btnCopy').onclick=()=>{const t=summaryRows().map(r=>r.join('\t')).join('\n');
+ navigator.clipboard.writeText(t).then(()=>$('copyMsg').textContent='Values copied: paste into Excel or your RFEM input sheet.',()=>$('copyMsg').textContent='Copy was blocked by the browser.')};
+
+// start with the demo site loaded as input; nothing is calculated until Submit
+$('btnDemo').onclick();renderAll();route();
+}
+</script>
+</body>
+</html>
